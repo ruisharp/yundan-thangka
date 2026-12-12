@@ -194,6 +194,20 @@ textarea.fld-inp{min-height:70px;resize:vertical;line-height:1.75}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .toast.ok{background:rgba(35,90,58,.95)}
 
+/* SECTION: dialog */
+.mask{
+  position:fixed;inset:0;z-index:800;background:rgba(46,38,32,.42);
+  display:flex;align-items:center;justify-content:center;padding:20px;
+}
+.dialog{
+  width:100%;max-width:460px;max-height:86vh;overflow:auto;
+  background:#FFFBF2;border:1px solid #E4D6BE;border-radius:14px;
+  padding:20px 22px;box-shadow:0 18px 50px rgba(0,0,0,.22);
+}
+.dialog h3{margin:0 0 8px;font-size:16px;color:#5B4636;letter-spacing:.5px}
+.dialog .form{display:flex;flex-direction:column;gap:10px}
+.dialog .ops{margin-top:16px;display:flex;gap:10px;justify-content:flex-end}
+
 /* SECTION: responsive */
 .mask-close{display:none}
 @media (max-width:1180px){
@@ -925,6 +939,31 @@ function renderLeads(panel){
 function renderCloud(panel){
   panel.appendChild(head("云端同步", "让展示页的内容不再只存在本机"));
 
+  /* 一键发布：把当前配置直接写到公网 config.js，展示页立刻可见 */
+  const pub = card("一键发布到公网", "改完点这里，公网展示页立即生效");
+  const pv = E("div", "notice");
+  pv.appendChild(document.createTextNode("这里是"));
+  pv.appendChild(E("b", null, "真正让线上生效"));
+  pv.appendChild(document.createTextNode("的按钮。点一下会把当前所有内容写成公网配置文件并提交，几十秒后公网展示页就会更新。平时点【保存并生效】只改本机预览，不会影响线上。"));
+  pub.appendChild(pv);
+
+  const pinfo = E("div", "hint");
+  pinfo.style.marginBottom = "8px";
+  pinfo.textContent = "当前发布设置：" + publishTargetText();
+  pub.appendChild(pinfo);
+
+  const praw = E("div", "ops");
+  const pubBtn = E("button", "btn primary", "发布到公网");
+  pubBtn.type = "button";
+  pubBtn.addEventListener("click", function(){ doPublish(pubBtn); });
+  const cfgBtn = E("button", "btn sm", "发布设置");
+  cfgBtn.type = "button";
+  cfgBtn.addEventListener("click", function(){ showPublishSettings(); });
+  praw.appendChild(pubBtn);
+  praw.appendChild(cfgBtn);
+  pub.appendChild(praw);
+  panel.appendChild(pub);
+
   const info = E("div", "notice");
   info.appendChild(document.createTextNode("纯前端 H5 没有服务器，内容默认存在浏览器本机。要做到"));
   info.appendChild(E("b", null, "一改全端生效"));
@@ -995,6 +1034,160 @@ function renderCloud(panel){
 
 function buildCloudJs(){
   return "/* 云丹唐卡工作室 · 云端配置 · 修改后重新上传即可实时生效 */\nwindow.TK_CONFIG = " + JSON.stringify(CONFIG, null, 2) + ";\n";
+}
+
+/* SECTION: publish to cloud */
+const PUB_KEY = "tk_pub_v1";
+const PUB_DEFAULT = {
+  owner: "ruisharp",
+  repo: "yundan-thangka",
+  branch: "main",
+  path: "config.js",
+  token: "",
+  site: "https://ruisharp.github.io/yundan-thangka/"
+};
+function getPub(){
+  let cfg = {};
+  try { cfg = JSON.parse(localStorage.getItem(PUB_KEY) || "{}") || {}; } catch(e){ cfg = {}; }
+  const out = {};
+  Object.keys(PUB_DEFAULT).forEach(function(k){
+    out[k] = (cfg[k] === undefined || cfg[k] === null || cfg[k] === "") ? PUB_DEFAULT[k] : cfg[k];
+  });
+  if (cfg.token) out.token = cfg.token;
+  out.token = cfg.token || "";
+  return out;
+}
+function savePub(p){
+  const data = {
+    owner: p.owner, repo: p.repo, branch: p.branch,
+    path: p.path, token: p.token, site: p.site
+  };
+  localStorage.setItem(PUB_KEY, JSON.stringify(data));
+}
+function publishTargetText(){
+  const p = getPub();
+  const ok = p.owner && p.repo && p.token;
+  return p.owner + "/" + p.repo + " @ " + p.branch + " · " + p.path + (ok ? "（已配置）" : "（未填 Token，无法发布）");
+}
+
+function showPublishSettings(){
+  const p = getPub();
+  const mask = E("div", "mask");
+  const box = E("div", "dialog");
+  box.appendChild(E("h3", null, "发布设置"));
+  const tip = E("div", "hint");
+  tip.style.marginBottom = "10px";
+  tip.textContent = "用于把内容发布到 GitHub Pages 仓库。Token 需要仓库的 Contents 读写权限，只存在本机浏览器里。";
+  box.appendChild(tip);
+
+  const form = E("div", "form");
+  const noop = function(){};
+  const fOwner = field("仓库拥有者", p.owner, noop);
+  const fRepo = field("仓库名", p.repo, noop);
+  const fBranch = field("分支", p.branch, noop);
+  const fPath = field("配置文件路径", p.path, noop);
+  const fToken = field("访问令牌 Token", p.token, noop);
+  const fSite = field("公网站点地址", p.site, noop);
+  [fOwner, fRepo, fBranch, fPath, fToken, fSite].forEach(function(x){ form.appendChild(x); });
+  box.appendChild(form);
+
+  const ops = E("div", "ops");
+  const cancel = E("button", "btn sm", "取消");
+  const okBtn = E("button", "btn primary", "保存设置");
+  cancel.type = "button"; okBtn.type = "button";
+  cancel.addEventListener("click", function(){ document.body.removeChild(mask); });
+  okBtn.addEventListener("click", function(){
+    const val = function(f){
+      const inp = f.querySelector("input, textarea");
+      return inp ? inp.value.trim() : "";
+    };
+    const next = {
+      owner: val(fOwner) || PUB_DEFAULT.owner,
+      repo: val(fRepo) || PUB_DEFAULT.repo,
+      branch: val(fBranch) || PUB_DEFAULT.branch,
+      path: val(fPath) || PUB_DEFAULT.path,
+      token: val(fToken),
+      site: val(fSite) || PUB_DEFAULT.site
+    };
+    savePub(next);
+    document.body.removeChild(mask);
+    toast("发布设置已保存");
+    render();
+  });
+  ops.appendChild(cancel); ops.appendChild(okBtn);
+  box.appendChild(ops);
+  mask.appendChild(box);
+  document.body.appendChild(mask);
+}
+
+function utf8ToBase64(str){
+  const bytes = new TextEncoder().encode(str);
+  let bin = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk){
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+
+async function doPublish(btn){
+  const p = getPub();
+  if (!p.token){
+    toast("请先在【发布设置】里填写访问令牌 Token");
+    showPublishSettings();
+    return;
+  }
+  const old = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "正在发布…";
+  try {
+    const api = "https://api.github.com/repos/" + encodeURIComponent(p.owner) + "/" +
+      encodeURIComponent(p.repo) + "/contents/" + p.path.replace(/^\/+/, "");
+    const headers = {
+      "Authorization": "Bearer " + p.token,
+      "Accept": "application/vnd.github+json"
+    };
+    let sha = null;
+    const headRes = await fetch(api + "?ref=" + encodeURIComponent(p.branch), {
+      method: "GET",
+      headers: headers,
+      cache: "no-store"
+    });
+    if (headRes.ok){
+      const j = await headRes.json();
+      sha = j && j.sha ? j.sha : null;
+    } else if (headRes.status !== 404){
+      const t = await headRes.text();
+      throw new Error("读取线上文件失败（" + headRes.status + "）：" + t.slice(0, 160));
+    }
+    const body = {
+      message: "更新云端配置 " + new Date().toLocaleString("zh-CN"),
+      content: utf8ToBase64(buildCloudJs()),
+      branch: p.branch
+    };
+    if (sha) body.sha = sha;
+    const putRes = await fetch(api, {
+      method: "PUT",
+      headers: Object.assign({ "Content-Type": "application/json" }, headers),
+      body: JSON.stringify(body)
+    });
+    if (!putRes.ok){
+      const t = await putRes.text();
+      let msg = t;
+      try { const j = JSON.parse(t); if (j.message) msg = j.message; } catch(e){}
+      throw new Error("提交失败（" + putRes.status + "）：" + msg);
+    }
+    toast("已提交到公网，约 1 分钟内展示页会更新");
+    dirty = false;
+    window.setTimeout(function(){
+      toast("公网配置地址：" + p.site.replace(/\/+$/, "") + "/" + p.path);
+    }, 1200);
+  } catch (err){
+    toast("发布失败：" + (err && err.message ? err.message : "网络异常"));
+  } finally {
+    btn.disabled = false;
+    btn.textContent = old || "发布到公网";
+  }
 }
 
 /* SECTION: render data */
@@ -1136,7 +1329,7 @@ function save(){
   updateState();
   notify({ type: "saved", at: Date.now() });
   reloadPreview();
-  toast("已保存，展示页已同步更新", true);
+  toast("已保存到本机预览。要让公网生效，请到【云端同步】点【发布到公网】", true);
 }
 
 /* SECTION: init */
