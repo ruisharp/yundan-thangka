@@ -1473,12 +1473,9 @@ function siteBase(){
 function shareUrlFor(kind, id){
   return siteBase() + "?" + kind + "=" + encodeURIComponent(id) + "#" + kind + "=" + encodeURIComponent(id);
 }
+/* 不写地址栏 hash：微信等内置浏览器一旦检测到 hash 变化，会在底部弹出前进/后退箭头 */
 function setHash(kind, id, replace){
-  const h = id ? "#" + kind + "=" + encodeURIComponent(id) : "#" + kind;
-  try {
-    if (replace && history.replaceState) history.replaceState(null, "", h);
-    else history.pushState ? history.pushState(null, "", h) : (location.hash = h);
-  } catch(e){}
+  return;
 }
 function findWork(id){
   return (CONFIG.works || []).filter(function(w){ return String(w.id) === String(id); })[0] || null;
@@ -1529,8 +1526,8 @@ async function downloadImage(){
     setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1200);
     toast("已开始下载");
   } catch(e){
-    window.open(w.img, "_blank");
-    toast("已在新窗口打开图片，可长按或右键保存");
+    openLightbox(w.img);
+    toast("已放大显示，长按图片或右键可保存");
   }
 }
 
