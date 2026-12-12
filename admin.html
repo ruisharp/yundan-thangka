@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>内容管理台 · 云丹唐卡工作室</title>
+<style>
+/* SECTION: tokens */
+:root{
+  --bg:#F3EADA;
+  --paper:#FFFDF8;
+  --line:#E4D6BE;
+  --ink:#2E2620;
+  --ink-2:#6B5B4B;
+  --ink-3:#9C8B79;
+  --wine:#B23A2E;
+  --wine-2:#8E2419;
+  --gold:#C69A46;
+  --gold-2:#F0D59B;
+  --ok:#2F7A4F;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --serif:"Songti SC","STZhongsong","Noto Serif SC","SimSun",serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%}
+body{font-family:var(--sans);background:var(--bg);color:var(--ink);font-size:14px;line-height:1.6}
+button{font-family:inherit;font-size:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:active{opacity:.85}
+input,textarea,select{font-family:inherit}
+img{display:block;max-width:100%}
+
+/* SECTION: shell */
+.shell{display:flex;flex-direction:column;height:100vh}
+.bar{
+  flex:none;display:flex;align-items:center;gap:10px;
+  padding:10px 14px;background:var(--paper);border-bottom:1px solid var(--line);
+  box-shadow:0 1px 4px rgba(120,90,50,.05);z-index:5;flex-wrap:wrap;
+}
+.bar .brand{display:flex;align-items:center;gap:9px;min-width:0}
+.bar .logo{
+  width:30px;height:30px;flex:none;border-radius:8px;display:grid;place-items:center;
+  background:linear-gradient(150deg,#B8492F,#8E2419);color:#FBEFC9;font-family:var(--serif);
+  font-size:15px;font-weight:700;box-shadow:0 2px 6px rgba(142,36,25,.28);
+}
+.bar .tt{min-width:0}
+.bar .tt b{display:block;font-family:var(--serif);font-size:15px;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .tt span{display:block;font-size:11px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .grow{flex:1}
+.state{
+  flex:none;display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--ink-3);
+  padding:5px 10px;border-radius:999px;background:#F6EDDC;border:1px solid var(--line);white-space:nowrap;
+}
+.state i{width:6px;height:6px;border-radius:50%;background:var(--ok)}
+.state.dirty{color:#8A5A12;background:#FBF0D8;border-color:#EDD9AE}
+.state.dirty i{background:#D79A2B}
+.btn{
+  padding:9px 14px;border-radius:9px;font-size:13px;border:1px solid var(--line);
+  background:#FFFDF8;color:var(--ink-2);white-space:nowrap;
+}
+.btn:active{transform:translateY(1px)}
+.btn.primary{
+  color:#FBEFC9;background:linear-gradient(180deg,#B8492F,#8E2419);border-color:transparent;
+  font-weight:600;box-shadow:0 3px 10px rgba(142,36,25,.25);
+}
+.btn.gold{background:linear-gradient(180deg,#F6E3B6,#E2C078);border-color:#D9B266;color:#3A2408;font-weight:600}
+.btn.sm{padding:6px 10px;font-size:12px;border-radius:7px}
+.btn.danger{color:#B23A2E;border-color:#E9C6BE}
+
+.workspace{flex:1;display:flex;min-height:0;overflow:hidden}
+
+/* SECTION: side nav */
+.side{
+  flex:none;width:190px;background:var(--paper);border-right:1px solid var(--line);
+  overflow-y:auto;padding:10px 8px;
+}
+.side button{
+  display:flex;align-items:center;gap:9px;width:100%;padding:10px 11px;border-radius:9px;
+  font-size:13.5px;color:var(--ink-2);text-align:left;margin-bottom:2px;
+}
+.side button svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.side button.on{background:#F5E8D2;color:var(--wine);font-weight:600;box-shadow:inset 0 0 0 1px #EBD9B4}
+.side .side-tip{
+  margin:14px 4px 0;padding:10px;border-radius:9px;background:#FAF3E4;border:1px solid #EEE0C4;
+  font-size:11px;color:#7A6448;line-height:1.7;
+}
+
+/* SECTION: panel */
+.panel{flex:1;min-width:0;overflow-y:auto;padding:16px 18px 60px}
+.p-head{margin-bottom:14px}
+.p-head h2{margin:0;font-family:var(--serif);font-size:19px;letter-spacing:.06em}
+.p-head p{margin:5px 0 0;font-size:12.5px;color:var(--ink-3)}
+.card{
+  background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:15px;
+  margin-bottom:14px;box-shadow:0 2px 8px rgba(120,90,50,.05);
+}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.card-head h3{margin:0;font-family:var(--serif);font-size:14.5px;letter-spacing:.04em;display:flex;align-items:center;gap:7px}
+.card-head h3 i{width:3px;height:14px;border-radius:2px;background:linear-gradient(180deg,var(--wine),#D0674F);flex:none}
+.card-head h3 em{font-style:normal;font-family:var(--sans);font-size:11px;color:var(--ink-3);font-weight:400;letter-spacing:0}
+
+.fld{display:block;margin-bottom:12px}
+.fld-lbl{display:block;font-size:11.8px;color:#7A6448;margin-bottom:5px;letter-spacing:.02em}
+.fld-inp{
+  width:100%;padding:9px 11px;border-radius:9px;border:1px solid var(--line);
+  background:#FFFEFB;font-size:16px;color:var(--ink);outline:none;transition:border-color .15s;
+}
+.fld-inp:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(198,154,70,.12)}
+textarea.fld-inp{min-height:70px;resize:vertical;line-height:1.75}
+.fld-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hint{font-size:11px;color:var(--ink-3);margin:-6px 0 12px;line-height:1.7}
+
+/* SECTION: image field */
+.img-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.img-thumb{
+  width:58px;height:58px;flex:none;border-radius:8px;overflow:hidden;border:1px solid var(--line);
+  background:linear-gradient(150deg,#E8D6B8,#C9A46B);
+}
+.img-thumb img{width:100%;height:100%;object-fit:cover}
+.img-row .fld-inp{flex:1;min-width:150px;font-size:13px}
+
+/* SECTION: item cards */
+.item{
+  border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:11px;
+  background:#FFFEFB;transition:box-shadow .15s;
+}
+.item:hover{box-shadow:0 3px 12px rgba(120,90,50,.08)}
+.item-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.item-head b{font-size:12.5px;color:var(--wine);letter-spacing:.04em}
+.item-head .no{
+  display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:5px;
+  background:var(--wine);color:#FBEFC9;font-size:11px;margin-right:6px;
+}
+.ops{display:flex;gap:5px;flex-wrap:wrap}
+.ops button{
+  padding:5px 9px;border-radius:7px;font-size:11.5px;border:1px solid var(--line);
+  background:#FBF4E7;color:var(--ink-2);
+}
+.ops button.del{color:#B23A2E;border-color:#E9C6BE}
+.ops button:disabled{opacity:.35;cursor:not-allowed}
+.add-btn{
+  width:100%;padding:11px;border-radius:10px;border:1px dashed var(--gold);
+  color:#8A6A33;background:#FDF7E9;font-size:13px;font-weight:500;
+}
+.add-btn:hover{background:#FBF2DD}
+
+/* SECTION: notice */
+.notice{
+  font-size:12.2px;line-height:1.8;color:#6D5837;background:#FBF1DC;border:1px solid #EBD9B4;
+  border-radius:10px;padding:11px 13px;margin-bottom:14px;
+}
+.notice b{color:#8E2419}
+.notice code{
+  font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;
+  background:#fff;padding:1px 5px;border-radius:4px;border:1px solid #E7D8BB;
+  word-break:break-all;
+}
+
+/* SECTION: preview */
+.preview{
+  flex:none;width:392px;background:#EDE1CC;border-left:1px solid var(--line);
+  display:flex;flex-direction:column;min-height:0;
+}
+.pv-bar{
+  flex:none;display:flex;align-items:center;gap:8px;padding:9px 12px;
+  background:var(--paper);border-bottom:1px solid var(--line);font-size:12px;color:var(--ink-3);
+}
+.pv-bar b{font-size:12.5px;color:var(--ink);font-weight:600}
+.pv-frame{
+  flex:1;min-height:0;display:flex;justify-content:center;padding:12px;overflow:hidden;
+}
+.pv-phone{
+  position:relative;width:100%;max-width:360px;height:100%;background:#fff;
+  border-radius:20px;overflow:hidden;box-shadow:0 8px 30px rgba(80,55,25,.22),0 0 0 7px #3A2B22;
+}
+.pv-phone iframe{width:100%;height:100%;border:0;display:block}
+
+/* SECTION: leads */
+.lead{
+  border-bottom:1px dashed var(--line);padding:10px 2px;font-size:12.5px;color:var(--ink-2);
+}
+.lead:last-child{border-bottom:0}
+.lead b{color:var(--ink);font-size:13px}
+.lead .meta{color:var(--ink-3);font-size:11.5px;margin-top:2px}
+.lead .msg{margin-top:5px;padding:7px 9px;background:#FBF4E7;border-radius:7px;line-height:1.7}
+
+/* SECTION: toast */
+.toast{
+  position:fixed;left:50%;bottom:40px;transform:translate(-50%,12px);
+  z-index:999;max-width:80vw;padding:11px 20px;border-radius:10px;
+  background:rgba(46,38,32,.94);color:#FDF3DC;font-size:13px;
+  opacity:0;pointer-events:none;transition:.26s;box-shadow:0 8px 26px rgba(0,0,0,.25);
+}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast.ok{background:rgba(35,90,58,.95)}
+
+/* SECTION: responsive */
+.mask-close{display:none}
+@media (max-width:1180px){
+  .preview{width:340px}
+}
+@media (max-width:980px){
+  .preview{
+    position:fixed;inset:0;z-index:60;width:100%;border-left:0;
+    transform:translateX(100%);transition:transform .28s ease;
+  }
+  .preview.on{transform:none}
+  .preview .mask-close{
+    display:grid;place-items:center;width:34px;height:34px;border-radius:50%;
+    background:#EFE3CD;color:var(--ink);font-size:19px;margin-left:auto;
+  }
+  .side{width:64px;padding:8px 6px}
+  .side button{justify-content:center;padding:11px 0}
+  .side button span{display:none}
+  .side .side-tip{display:none}
+  .panel{padding:14px 12px 70px}
+}
+@media (max-width:560px){
+  .fld-row{grid-template-columns:1fr}
+  .bar{padding:8px 10px;gap:7px}
+  .bar .state{display:none}
+  .btn{padding:8px 11px;font-size:12.5px}
+  .side{width:56px}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- SECTION: top bar -->
+  <header class="bar">
+    <div class="brand">
+      <div class="logo">丹</div>
+      <div class="tt">
+        <b id="brandName">云丹唐卡工作室 · 内容管理台</b>
+        <span id="brandSub">改动保存后，展示页即时更新</span>
+      </div>
+    </div>
+    <div class="grow"></div>
+    <div class="state" id="statePill"><i></i><span id="stateText">已保存</span></div>
+    <button class="btn" id="btnPreview">预览</button>
+    <button class="btn primary" id="btnSave">保存并生效</button>
+  </header>
+
+  <div class="workspace">
+
+    <!-- SECTION: side nav -->
+    <nav class="side" id="sideNav"></nav>
+
+    <!-- SECTION: panel -->
+    <main class="panel" id="panel"></main>
+
+    <!-- SECTION: preview -->
+    <section class="preview" id="preview">
+      <div class="pv-bar">
+        <b>实时预览</b>
+        <span id="pvState">展示页</span>
+        <div class="grow" style="flex:1"></div>
+        <button class="btn sm" id="btnReload">刷新</button>
+        <button class="btn sm" id="btnOpenTab">新窗口</button>
+        <button class="mask-close" id="btnPvClose" aria-label="关闭预览">×</button>
+      </div>
+      <div class="pv-frame">
+        <div class="pv-phone">
+          <iframe id="pvFrame" src="index.html?preview=1" title="展示页预览"></iframe>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* SECTION: default config */
+const DEFAULT_CONFIG = {
+  site: {
+    brand: "云丹唐卡艺术工作室",
+    tagline: "以矿彩为墨 · 观照本心",
+    heroTitle: "云丹唐卡艺术工作室｜以矿彩为墨 观照本心",
+    heroSub: "探千年矿彩之美 · 体验非遗唐卡绘制",
+    heroCta: "了解更多",
+    heroCtaTarget: "works",
+    studioTitle: "关于工作室",
+    studioBody: "云丹唐卡艺术工作室成立于 2016 年，专注勉唐与噶玛噶赤两大画派的传统唐卡绘制与教学。\n我们坚持使用天然矿物颜料与纯金箔：石青、石绿、朱砂、雌黄，每一种颜色都需经研、漂、澄、飞数十道工序，才落得上方寸画面。\n一幅标准尺寸的唐卡，从绷布、打磨、起稿、上色到描金开眼，往往需要数月乃至一年。在这里，你不只是学一门画技，更是在一笔一画中练习专注与安静。",
+    worksSub: "每一笔皆有来处",
+    mastersSub: "传承有序 · 手把手教",
+    coursesSub: "从零基础到独立完成一幅唐卡",
+    consultSub: "欢迎来工作室看画、聊画",
+    copyright: "© 2026 云丹唐卡艺术工作室 · 保留所有权利"
+  },
+  hero: [
+    "https://agent.qianwen.com/service/3f6a0bf6-71bf-43/30339afd0508d453163719aa49720f2d",
+    "https://agent.qianwen.com/service/3f6a0bf6-71bf-43/dcb44d987661bafcd35c368173944eea",
+    "https://agent.qianwen.com/service/3f6a0bf6-71bf-43/be60dd318e0c9f6b7448fb869c0400c0"
+  ],
+  works: [
+    { id: "w1", title: "白度母", artistTag: "画师：云丹", materialTag: "矿物颜料", img: "https://agent.qianwen.com/service/dac0afd7-5f71-4f/932626ec1b485303459396d574cf6ab1",
+      desc: "白度母象征长寿与慈悲，此幅以石青、石绿铺底，面部以蛤粉层层罩染，眼神温润。金线勾边采用纯金箔研磨的金泥，在自然光下会随角度泛出不同光泽。",
+      size: "60 × 90 cm", year: "2023", medium: "矿彩 · 布面" },
+    { id: "w2", title: "宗喀巴大师", artistTag: "画师：云丹", materialTag: "手工绘制", img: "https://agent.qianwen.com/service/dac0afd7-5f71-4f/772338efa0b71696bfacb3e5c4e08351",
+      desc: "宗喀巴大师为格鲁派创始人。此幅遵循勉唐画派度量，背光描金细腻，袈裟以朱砂与赭石调出稳重暖调，是入门者最常选择的临摹范本。",
+      size: "50 × 75 cm", year: "2022", medium: "矿彩 · 布面" },
+    { id: "w3", title: "莲花生大士", artistTag: "画师：卓玛措", materialTag: "矿物颜料", img: "https://agent.qianwen.com/service/dac0afd7-5f71-4f/d474edfea29ad1ee1a229c413abf1192",
+      desc: "莲花生大士手持金刚杵与颅器，此幅以噶玛噶赤画派的青绿山水为背景，远处雪山的层次仅用石青一种颜料通过浓淡变化表现。",
+      size: "70 × 100 cm", year: "2024", medium: "矿彩 · 布面" },
+    { id: "w4", title: "四臂观音", artistTag: "画师：云丹", materialTag: "卡纸", img: "https://agent.qianwen.com/service/dac0afd7-5f71-4f/41d43fdd3bec006ae4246eca3a47b926",
+      desc: "四臂观音是藏传佛教中最为人熟知的慈悲形象。此幅为装裱完成的成品，可直接悬挂；卡纸托底比布面更适合小尺寸与初学者练习。",
+      size: "40 × 55 cm", year: "2023", medium: "矿彩 · 卡纸" },
+    { id: "w5", title: "护法神", artistTag: "画师：卓玛措", materialTag: "描金", img: "https://agent.qianwen.com/service/dac0afd7-5f71-4f/f78434decbe1ac0a338a6b60079315d4",
+      desc: "红底描金的忿怒相护法，是唐卡中难度较高的题材：火焰纹需一气呵成，金线要与红底形成呼吸感。此幅金线部分使用了近 2000 笔描金。",
+      size: "55 × 80 cm", year: "2024", medium: "矿彩 · 描金" },
+    { id: "w6", title: "释迦牟尼佛", artistTag: "画师：云丹", materialTag: "矿彩上金", img: "https://agent.qianwen.com/service/dac0afd7-5f71-4f/fdf13abb1b5c4af7f6076300c917caaa",
+      desc: "释迦牟尼成道相，肤色以蛤粉加微量朱砂调出，佛陀身光与莲座边缘贴纯金箔。开眼是整幅画最后也最关键的工序，讲究「三分画，七分眼」。",
+      size: "65 × 95 cm", year: "2025", medium: "矿彩 · 贴金" },
+    { id: "w7", title: "莲花生八变", artistTag: "画师：卓玛措", materialTag: "矿物颜料", img: "https://agent.qianwen.com/service/dac0afd7-5f71-4f/a8a9d9f776914193fe2174016b10e567",
+      desc: "热贡画风的八变图，一幅之内有八种姿态与场景，构图极其考究。此作为工作室集体创作，卓玛措负责主尊与人物，背景山水由学员协作完成。",
+      size: "80 × 120 cm", year: "2023", medium: "矿彩 · 布面" },
+    { id: "w8", title: "多臂神祇", artistTag: "画师：云丹", materialTag: "矿物颜料", img: "https://agent.qianwen.com/service/dac0afd7-5f71-4f/c52d579e3811ba9e4fc8d8f57608de30",
+      desc: "多臂神祇骑乘瑞兽，是练习线条与对称的极佳题材。手臂的数量、持物与朝向都有严格度量，起稿阶段需要用网格线反复校准。",
+      size: "60 × 85 cm", year: "2022", medium: "矿彩 · 布面" }
+  ],
+  masters: [
+    { id: "m1", name: "云丹才让", role: "工作室主理人 · 唐卡画师", cert: "省级非遗唐卡绘制技艺代表性传承人",
+      avatar: "https://agent.qianwen.com/service/3f6a0bf6-71bf-43/30339afd0508d453163719aa49720f2d",
+      desc: "从事唐卡绘制二十余年，师从热贡画派老画师，擅长勉唐画派的佛像度量与描金。带过三百余位零基础学员，主张「先把线画直，再谈风格」。" },
+    { id: "m2", name: "卓玛措", role: "教学总监 · 唐卡画师", cert: "青海省美术家协会会员",
+      avatar: "https://agent.qianwen.com/service/3f6a0bf6-71bf-43/dcb44d987661bafcd35c368173944eea",
+      desc: "噶玛噶赤画派背景山水见长，尤其擅长青绿设色与云纹处理。负责工作室基础班与进阶班的课程设计，讲得慢、改得多，被学员称为「最有耐心的一位」。" },
+    { id: "m3", name: "才让东智", role: "助教 · 唐卡画师", cert: "唐卡绘制技艺中级技师",
+      avatar: "https://agent.qianwen.com/service/3f6a0bf6-71bf-43/f7b4b41c725534d26862fe98e3f6fe2e",
+      desc: "负责绷布、打磨、研磨颜料等前期工序教学，也带周末体验课。擅长把复杂的颜料知识讲成厨房里的比喻，零基础学员最容易听懂。" }
+  ],
+  courses: [
+    { id: "c1", name: "体验课 1", badge: "1", lessons: "1 课时", duration: "3 小时", level: "零基础可学", price: "168",
+      desc: "一次课完成一幅小尺寸唐卡线稿，从握笔、拉线到上第一遍底色，带走自己的作品。材料由工作室提供。",
+      points: ["认识唐卡与矿物颜料", "基础线条练习（铁线描）", "完成 20×30cm 作品一幅", "含全部画材与茶点"] },
+    { id: "c2", name: "体验课 2", badge: "2", lessons: "2 课时", duration: "6 小时", level: "零基础即可", price: "298",
+      desc: "两次课完成一幅带底色与简单描金的小唐卡，比体验课多一遍完整的上色流程，适合想认真试试手感的人。",
+      points: ["含体验课 1 全部内容", "矿物颜料研磨与调胶", "平涂与晕染示范", "完成 30×40cm 作品一幅"] },
+    { id: "c3", name: "系统班 · 三个月", badge: "3", lessons: "12 课时", duration: "每周一次", level: "零基础进阶", price: "4680",
+      desc: "从绷布、打磨、起稿、上色、描金到开眼的完整流程，三个月独立完成一幅 50×75cm 的标准唐卡。",
+      points: ["唐卡度量与起稿规范", "矿物颜料全套工序", "描金与开眼专项训练", "结课作品可装裱带走"] }
+  ],
+  contact: {
+    wechat: "yundan_thangka",
+    phone: "138 0000 8888",
+    address: "湖北省武汉市武昌区昙华林 12 号 3 楼",
+    hours: "周二至周日 10:00 — 19:00（周一闭馆）",
+    qr: "",
+    qrTip: "扫码添加课程顾问，发送「唐卡」获取课程表与作品集"
+  }
+};
+
+/* SECTION: store */
+const STORE_KEY = "tk_config_v1";
+const CL_URL_KEY = "tk_cloud_url_v1";
+const CL_ON_KEY = "tk_cloud_on_v1";
+const LEADS_KEY = "tk_leads_v1";
+
+let CONFIG = clone(DEFAULT_CONFIG);
+let dirty = false;
+let tab = "basic";
+let savedAt = "";
+
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+
+function deepMerge(base, ext){
+  if (ext === null || ext === undefined) return base;
+  if (Array.isArray(ext)) return ext;
+  if (typeof ext !== "object") return ext;
+  const out = (base && typeof base === "object" && !Array.isArray(base)) ? Object.assign({}, base) : {};
+  Object.keys(ext).forEach(function(k){
+    const bv = base ? base[k] : undefined;
+    if (bv && typeof bv === "object" && !Array.isArray(bv) && ext[k] && typeof ext[k] === "object" && !Array.isArray(ext[k])){
+      out[k] = deepMerge(bv, ext[k]);
+    } else {
+      out[k] = ext[k];
+    }
+  });
+  return out;
+}
+
+function loadConfig(){
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) CONFIG = deepMerge(clone(DEFAULT_CONFIG), JSON.parse(raw));
+    else CONFIG = clone(DEFAULT_CONFIG);
+  } catch(e){
+    CONFIG = clone(DEFAULT_CONFIG);
+  }
+}
+
+function persist(){
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(CONFIG));
+    return true;
+  } catch(e){
+    toast("保存失败：本机存储空间不足，请减少本地上传的图片或改用图片链接");
+    return false;
+  }
+}
+
+function notify(message){
+  try {
+    const bc = new BroadcastChannel("tk_sync");
+    bc.postMessage(message || { type: "saved", at: Date.now() });
+    bc.close();
+  } catch(e){ /* 浏览器不支持时依赖 storage 事件 */ }
+}
+
+/* SECTION: helpers */
+function E(tag, cls, text){
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined && text !== null) n.textContent = text;
+  return n;
+}
+function IMG(src, alt){
+  const i = document.createElement("img");
+  i.alt = alt || "";
+  i.loading = "lazy";
+  if (src) i.src = src;
+  return i;
+}
+function svgIcon(paths){
+  const ns = "http://www.w3.org/2000/svg";
+  const s = document.createElementNS(ns, "svg");
+  s.setAttribute("viewBox", "0 0 24 24");
+  paths.forEach(function(d){
+    const p = document.createElementNS(ns, "path");
+    p.setAttribute("d", d);
+    s.appendChild(p);
+  });
+  return s;
+}
+
+let toastTimer = null;
+function toast(msg, ok){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.className = "toast on" + (ok ? " ok" : "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.className = "toast"; }, 2400);
+}
+
+function markDirty(){
+  dirty = true;
+  updateState();
+  previewSoon();
+}
+
+function updateState(){
+  const pill = document.getElementById("statePill");
+  const txt = document.getElementById("stateText");
+  if (dirty){
+    pill.className = "state dirty";
+    txt.textContent = "有未保存的修改";
+  } else {
+    pill.className = "state";
+    txt.textContent = savedAt ? "已保存 " + savedAt : "已保存";
+  }
+}
+
+/* SECTION: preview */
+let previewTimer = null;
+function previewSoon(){
+  if (previewTimer) clearTimeout(previewTimer);
+  previewTimer = setTimeout(function(){ reloadPreview(); }, 900);
+}
+
+function reloadPreview(){
+  const f = document.getElementById("pvFrame");
+  if (!f) return;
+  f.contentWindow.location.reload();
+}
+
+/* SECTION: field builders */
+function field(label, value, onChange, opts){
+  opts = opts || {};
+  const wrap = E("label", "fld");
+  wrap.appendChild(E("span", "fld-lbl", label));
+  let inp;
+  if (opts.textarea){
+    inp = E("textarea", "fld-inp");
+    inp.rows = opts.rows || 4;
+  } else {
+    inp = E("input", "fld-inp");
+    inp.type = opts.type || "text";
+  }
+  if (opts.placeholder) inp.placeholder = opts.placeholder;
+  inp.value = value === undefined || value === null ? "" : value;
+  inp.addEventListener("input", function(){
+    onChange(inp.value);
+    markDirty();
+  });
+  wrap.appendChild(inp);
+  return wrap;
+}
+
+function fieldRow(pairs){
+  const row = E("div", "fld-row");
+  pairs.forEach(function(p){ if (p) row.appendChild(p); });
+  return row;
+}
+
+function imageField(label, value, onChange){
+  const wrap = E("div", "fld");
+  wrap.appendChild(E("span", "fld-lbl", label));
+  const row = E("div", "img-row");
+  const thumb = E("div", "img-thumb");
+  if (value) thumb.appendChild(IMG(value, ""));
+  row.appendChild(thumb);
+
+  const inp = E("input", "fld-inp");
+  inp.type = "text";
+  inp.value = value || "";
+  inp.placeholder = "图片链接 https://…  或点右侧上传";
+  inp.addEventListener("input", function(){
+    onChange(inp.value);
+    thumb.textContent = "";
+    if (inp.value) thumb.appendChild(IMG(inp.value, ""));
+    markDirty();
+  });
+  row.appendChild(inp);
+
+  const fileBtn = E("button", "btn sm", "本地上传");
+  fileBtn.type = "button";
+  const fileInp = document.createElement("input");
+  fileInp.type = "file";
+  fileInp.accept = "image/*";
+  fileInp.style.display = "none";
+  fileBtn.addEventListener("click", function(){ fileInp.click(); });
+  fileInp.addEventListener("change", function(){
+    const file = fileInp.files && fileInp.files[0];
+    if (!file) return;
+    fileBtn.textContent = "处理中…";
+    compressImage(file).then(function(dataUrl){
+      inp.value = dataUrl;
+      thumb.textContent = "";
+      thumb.appendChild(IMG(dataUrl, ""));
+      onChange(dataUrl);
+      markDirty();
+      fileBtn.textContent = "已选择";
+      setTimeout(function(){ fileBtn.textContent = "本地上传"; }, 1500);
+    }).catch(function(err){
+      fileBtn.textContent = "本地上传";
+      toast(err && err.message === "too-big" ? "图片过大，建议压缩后或改用图片链接" : "图片读取失败，请换一张");
+    });
+  });
+  row.appendChild(fileBtn);
+  row.appendChild(fileInp);
+  wrap.appendChild(row);
+
+  if (value && value.indexOf("data:") === 0){
+    const tip = E("div", "hint", "此图为本地上传的内联图片，只保存在本机浏览器；换设备或发布云端配置时请改用图片链接。");
+    wrap.appendChild(tip);
+  }
+  return wrap;
+}
+
+function compressImage(file){
+  return new Promise(function(resolve, reject){
+    if (!file.type || file.type.indexOf("image/") !== 0){ reject(new Error("not-image")); return; }
+    if (file.size > 18 * 1024 * 1024){ reject(new Error("too-big")); return; }
+    const reader = new FileReader();
+    reader.onload = function(){
+      const img = new Image();
+      img.onload = function(){
+        const maxSide = 1200;
+        let w = img.naturalWidth, h = img.naturalHeight;
+        const scale = Math.min(1, maxSide / Math.max(w, h));
+        w = Math.round(w * scale); h = Math.round(h * scale);
+        const cv = document.createElement("canvas");
+        cv.width = w; cv.height = h;
+        const ctx = cv.getContext("2d");
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(cv.toDataURL("image/jpeg", 0.78));
+      };
+      img.onerror = function(){ reject(new Error("decode")); };
+      img.src = reader.result;
+    };
+    reader.onerror = function(){ reject(new Error("read")); };
+    reader.readAsDataURL(file);
+  });
+}
+
+function card(title, sub, tools){
+  const c = E("div", "card");
+  const head = E("div", "card-head");
+  const h3 = E("h3");
+  h3.appendChild(E("i"));
+  h3.appendChild(document.createTextNode(title));
+  if (sub) h3.appendChild(E("em", null, sub));
+  head.appendChild(h3);
+  if (tools && tools.length){
+    const box = E("div", "ops");
+    tools.forEach(function(t){ box.appendChild(t); });
+    head.appendChild(box);
+  }
+  c.appendChild(head);
+  return c;
+}
+
+function itemCard(parent, no, label, idx, total, onUp, onDown, onDel){
+  const item = E("div", "item");
+  const head = E("div", "item-head");
+  const b = E("b");
+  b.appendChild(E("span", "no", String(no)));
+  b.appendChild(document.createTextNode(label));
+  head.appendChild(b);
+  const ops = E("div", "ops");
+  const up = E("button", null, "上移");
+  up.disabled = idx === 0;
+  up.addEventListener("click", onUp);
+  const down = E("button", null, "下移");
+  down.disabled = idx === total - 1;
+  down.addEventListener("click", onDown);
+  const del = E("button", "del", "删除");
+  del.addEventListener("click", function(){
+    if (confirm("确定删除这条“" + label + "”？删除后点【保存并生效】才会生效。")) onDel();
+  });
+  ops.appendChild(up); ops.appendChild(down); ops.appendChild(del);
+  head.appendChild(ops);
+  item.appendChild(head);
+  parent.appendChild(item);
+  return item;
+}
+
+/* SECTION: tabs */
+const TABS = [
+  { k: "basic", t: "基本信息", icon: ["M4 6h16M4 12h16M4 18h10"] },
+  { k: "hero", t: "首页大图", icon: ["M4 5h16v14H4z", "M4 15l4.5-4.5 4 4L16 11l4 4"] },
+  { k: "works", t: "作品", icon: ["M4 4h16v16H4z", "M4 15l4.5-4.5 4 4L16 11l4 4", "M9 9.5h.01"] },
+  { k: "masters", t: "老师", icon: ["M12 11.4a3.4 3.4 0 1 0 0-6.8 3.4 3.4 0 0 0 0 6.8z", "M5 20c0-3.6 3.1-5.6 7-5.6s7 2 7 5.6"] },
+  { k: "courses", t: "课程", icon: ["M5 4h14v16H5z", "M9 4v16"] },
+  { k: "contact", t: "咨询与联系", icon: ["M20 12.5c0 3.6-3.6 6.5-8 6.5-1 0-2-.15-2.9-.42L5 20l1.1-3.1C4.8 15.7 4 14.2 4 12.5 4 8.9 7.6 6 12 6s8 2.9 8 6.5z"] },
+  { k: "leads", t: "咨询留言", icon: ["M6 4h12v16l-6-4-6 4z"] },
+  { k: "cloud", t: "云端同步", icon: ["M7 18a4 4 0 0 1 .6-7.9A5.5 5.5 0 0 1 18.4 11 3.5 3.5 0 0 1 17.5 18Z"] },
+  { k: "data", t: "数据与导出", icon: ["M12 3v11m0 0l-3.6-3.6M12 14l3.6-3.6", "M5 18.5h14"] }
+];
+
+function buildNav(){
+  const nav = document.getElementById("sideNav");
+  nav.textContent = "";
+  TABS.forEach(function(t){
+    const b = E("button", t.k === tab ? "on" : "");
+    b.appendChild(svgIcon(t.icon));
+    b.appendChild(E("span", null, t.t));
+    b.addEventListener("click", function(){ tab = t.k; buildNav(); renderPanel(); });
+    nav.appendChild(b);
+  });
+  const tip = E("div", "side-tip");
+  tip.appendChild(document.createTextNode("改完记得点右上角 "));
+  tip.appendChild(E("b", null, "保存并生效"));
+  tip.appendChild(document.createTextNode("，右侧预览会同步刷新。"));
+  nav.appendChild(tip);
+}
+
+/* SECTION: render basic */
+function renderBasic(panel){
+  const s = CONFIG.site;
+  panel.appendChild(head("基本信息", "站点名称、首屏文案与各栏目副标题"));
+
+  const c1 = card("品牌与首屏");
+  c1.appendChild(field("工作室名称", s.brand, function(v){ s.brand = v; }));
+  c1.appendChild(field("一句话副标题（抽屉顶部）", s.tagline, function(v){ s.tagline = v; }));
+  c1.appendChild(field("首屏大标题", s.heroTitle, function(v){ s.heroTitle = v; }, { textarea: true, rows: 2 }));
+  c1.appendChild(E("div", "hint", "标题里用「｜」分成两段，后半段在页面上显示为金色。"));
+  c1.appendChild(field("首屏副标题", s.heroSub, function(v){ s.heroSub = v; }));
+  c1.appendChild(fieldRow([
+    field("按钮文字", s.heroCta, function(v){ s.heroCta = v; }),
+    selectField("按钮跳转到", [["home","首页"],["works","作品展示"],["masters","老师介绍"],["courses","修心课程"],["consult","咨询与到访"]], s.heroCtaTarget || "works", function(v){ s.heroCtaTarget = v; })
+  ]));
+  panel.appendChild(c1);
+
+  const c2 = card("工作室介绍");
+  c2.appendChild(field("区块标题", s.studioTitle, function(v){ s.studioTitle = v; }));
+  c2.appendChild(field("介绍正文", s.studioBody, function(v){ s.studioBody = v; }, { textarea: true, rows: 7 }));
+  c2.appendChild(E("div", "hint", "每个换行会显示为一个段落。"));
+  panel.appendChild(c2);
+
+  const c3 = card("各栏目页头与页脚");
+  c3.appendChild(fieldRow([
+    field("作品页副标题", s.worksSub, function(v){ s.worksSub = v; }),
+    field("老师页副标题", s.mastersSub, function(v){ s.mastersSub = v; })
+  ]));
+  c3.appendChild(fieldRow([
+    field("课程页副标题", s.coursesSub, function(v){ s.coursesSub = v; }),
+    field("咨询页副标题", s.consultSub, function(v){ s.consultSub = v; })
+  ]));
+  c3.appendChild(field("页脚版权", s.copyright, function(v){ s.copyright = v; }));
+  panel.appendChild(c3);
+}
+
+function selectField(label, options, value, onChange){
+  const wrap = E("label", "fld");
+  wrap.appendChild(E("span", "fld-lbl", label));
+  const sel = E("select", "fld-inp");
+  options.forEach(function(o){
+    const op = document.createElement("option");
+    op.value = o[0];
+    op.textContent = o[1];
+    if (o[0] === value) op.selected = true;
+    sel.appendChild(op);
+  });
+  sel.addEventListener("change", function(){ onChange(sel.value); markDirty(); });
+  wrap.appendChild(sel);
+  return wrap;
+}
+
+function head(title, desc){
+  const d = E("div", "p-head");
+  d.appendChild(E("h2", null, title));
+  if (desc) d.appendChild(E("p", null, desc));
+  return d;
+}
+
+/* SECTION: render hero */
+function renderHero(panel){
+  panel.appendChild(head("首页大图", "首屏轮播图，第 1 张为默认显示，多张时每 5 秒自动切换"));
+
+  if (!Array.isArray(CONFIG.hero)) CONFIG.hero = [];
+  const c = card("轮播图片", CONFIG.hero.length + " 张");
+  c.appendChild(E("div", "hint", "建议用竖图或方图，宽度 1000px 以上，横图会被裁切。"));
+  CONFIG.hero.forEach(function(u, i){
+    const item = itemCard(c, i + 1, "首屏图", i, CONFIG.hero.length,
+      function(){ swapItem(CONFIG.hero, i, i - 1); },
+      function(){ swapItem(CONFIG.hero, i, i + 1); },
+      function(){ CONFIG.hero.splice(i, 1); markDirty(); renderPanel(); });
+    item.appendChild(imageField("图片地址", u, function(v){ CONFIG.hero[i] = v; }));
+  });
+  const add = E("button", "add-btn", "＋ 添加一张首屏图");
+  add.addEventListener("click", function(){
+    CONFIG.hero.push("");
+    markDirty();
+    renderPanel();
+  });
+  c.appendChild(add);
+  panel.appendChild(c);
+}
+
+function swapItem(arr, a, b){
+  if (b < 0 || b >= arr.length) return;
+  const t = arr[a]; arr[a] = arr[b]; arr[b] = t;
+  markDirty();
+  renderPanel();
+}
+
+/* SECTION: render works */
+function renderWorks(panel){
+  panel.appendChild(head("作品管理", "顺序即展示顺序；材质标签同时作为作品页的分类筛选"));
+
+  if (!Array.isArray(CONFIG.works)) CONFIG.works = [];
+  const c = card("作品列表", CONFIG.works.length + " 件");
+  CONFIG.works.forEach(function(w, i){
+    const item = itemCard(c, i + 1, w.title || "未命名作品", i, CONFIG.works.length,
+      function(){ swapItem(CONFIG.works, i, i - 1); },
+      function(){ swapItem(CONFIG.works, i, i + 1); },
+      function(){ CONFIG.works.splice(i, 1); markDirty(); renderPanel(); });
+    item.appendChild(fieldRow([
+      field("作品名称", w.title, function(v){ w.title = v; w.__t = 1; }, { placeholder: "如：白度母" }),
+      field("材质标签", w.materialTag, function(v){ w.materialTag = v; }, { placeholder: "如：矿物颜料" })
+    ]));
+    item.appendChild(fieldRow([
+      field("画师标签", w.artistTag, function(v){ w.artistTag = v; }, { placeholder: "如：画师：云丹" }),
+      field("尺寸", w.size, function(v){ w.size = v; }, { placeholder: "如：60 × 90 cm" })
+    ]));
+    item.appendChild(fieldRow([
+      field("创作年份", w.year, function(v){ w.year = v; }),
+      field("工艺说明", w.medium, function(v){ w.medium = v; }, { placeholder: "如：矿彩 · 描金" })
+    ]));
+    item.appendChild(field("作品简介", w.desc, function(v){ w.desc = v; }, { textarea: true, rows: 3 }));
+    item.appendChild(imageField("作品图片", w.img, function(v){ w.img = v; }));
+  });
+  const add = E("button", "add-btn", "＋ 添加一件作品");
+  add.addEventListener("click", function(){
+    CONFIG.works.push({ id: "w" + Date.now(), title: "新作品", artistTag: "画师：", materialTag: "矿物颜料", img: "", desc: "", size: "", year: "", medium: "" });
+    markDirty();
+    renderPanel();
+  });
+  c.appendChild(add);
+  panel.appendChild(c);
+}
+
+/* SECTION: render masters */
+function renderMasters(panel){
+  panel.appendChild(head("老师管理", "首页显示前两位，老师页显示全部"));
+
+  if (!Array.isArray(CONFIG.masters)) CONFIG.masters = [];
+  const c = card("老师列表", CONFIG.masters.length + " 位");
+  CONFIG.masters.forEach(function(m, i){
+    const item = itemCard(c, i + 1, m.name || "未命名", i, CONFIG.masters.length,
+      function(){ swapItem(CONFIG.masters, i, i - 1); },
+      function(){ swapItem(CONFIG.masters, i, i + 1); },
+      function(){ CONFIG.masters.splice(i, 1); markDirty(); renderPanel(); });
+    item.appendChild(fieldRow([
+      field("姓名", m.name, function(v){ m.name = v; }),
+      field("身份 / 岗位", m.role, function(v){ m.role = v; }, { placeholder: "如：教学总监 · 唐卡画师" })
+    ]));
+    item.appendChild(field("认证标签（金色小标，可留空）", m.cert, function(v){ m.cert = v; }, { placeholder: "如：省级非遗代表性传承人" }));
+    item.appendChild(field("个人简介", m.desc, function(v){ m.desc = v; }, { textarea: true, rows: 4 }));
+    item.appendChild(imageField("头像 / 照片", m.avatar, function(v){ m.avatar = v; }));
+  });
+  const add = E("button", "add-btn", "＋ 添加一位老师");
+  add.addEventListener("click", function(){
+    CONFIG.masters.push({ id: "m" + Date.now(), name: "新老师", role: "", cert: "", avatar: "", desc: "" });
+    markDirty();
+    renderPanel();
+  });
+  c.appendChild(add);
+  panel.appendChild(c);
+}
+
+/* SECTION: render courses */
+function renderCourses(panel){
+  panel.appendChild(head("课程管理", "首页显示前两门，课程页显示全部"));
+
+  if (!Array.isArray(CONFIG.courses)) CONFIG.courses = [];
+  const c = card("课程列表", CONFIG.courses.length + " 门");
+  CONFIG.courses.forEach(function(co, i){
+    const item = itemCard(c, i + 1, co.name || "未命名课程", i, CONFIG.courses.length,
+      function(){ swapItem(CONFIG.courses, i, i - 1); },
+      function(){ swapItem(CONFIG.courses, i, i + 1); },
+      function(){ CONFIG.courses.splice(i, 1); markDirty(); renderPanel(); });
+    item.appendChild(fieldRow([
+      field("课程名称", co.name, function(v){ co.name = v; }),
+      field("角标数字（可留空）", co.badge, function(v){ co.badge = v; }, { placeholder: "1 / 2 / 3" })
+    ]));
+    item.appendChild(fieldRow([
+      field("课时", co.lessons, function(v){ co.lessons = v; }, { placeholder: "如：1 课时" }),
+      field("时长", co.duration, function(v){ co.duration = v; }, { placeholder: "如：3 小时" })
+    ]));
+    item.appendChild(fieldRow([
+      field("难度 / 对象", co.level, function(v){ co.level = v; }, { placeholder: "如：零基础可学" }),
+      field("价格（只填数字）", co.price, function(v){ co.price = v; }, { placeholder: "168" })
+    ]));
+    item.appendChild(field("课程介绍", co.desc, function(v){ co.desc = v; }, { textarea: true, rows: 3 }));
+    item.appendChild(field("课程要点（每行一条）", (co.points || []).join("\n"), function(v){
+      co.points = v.split(/\r?\n/).map(function(x){ return x.trim(); }).filter(Boolean);
+    }, { textarea: true, rows: 4 }));
+  });
+  const add = E("button", "add-btn", "＋ 添加一门课程");
+  add.addEventListener("click", function(){
+    CONFIG.courses.push({ id: "c" + Date.now(), name: "新课程", badge: "", lessons: "", duration: "", level: "", price: "", desc: "", points: [] });
+    markDirty();
+    renderPanel();
+  });
+  c.appendChild(add);
+  panel.appendChild(c);
+}
+
+/* SECTION: render contact */
+function renderContact(panel){
+  panel.appendChild(head("咨询与联系", "展示页“咨询与到访”页面的内容"));
+  const cc = CONFIG.contact;
+  const c = card("联系信息");
+  c.appendChild(fieldRow([
+    field("微信号", cc.wechat, function(v){ cc.wechat = v; }),
+    field("电话", cc.phone, function(v){ cc.phone = v; })
+  ]));
+  c.appendChild(field("工作室地址", cc.address, function(v){ cc.address = v; }));
+  c.appendChild(field("开放时间", cc.hours, function(v){ cc.hours = v; }));
+  c.appendChild(field("二维码下方说明", cc.qrTip, function(v){ cc.qrTip = v; }));
+  c.appendChild(imageField("微信二维码图片", cc.qr, function(v){ cc.qr = v; }));
+  panel.appendChild(c);
+}
+
+/* SECTION: render leads */
+function renderLeads(panel){
+  panel.appendChild(head("咨询留言", "访客在展示页提交的留言，保存在本机浏览器"));
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem(LEADS_KEY) || "[]"); } catch(e){ list = []; }
+
+  const c = card("留言记录", list.length + " 条");
+  if (!list.length){
+    c.appendChild(E("div", "hint", "还没有收到留言。访客在展示页“咨询与到访”里提交后会出现在这里。"));
+  } else {
+    list.slice().reverse().forEach(function(l){
+      const row = E("div", "lead");
+      row.appendChild(E("b", null, l.name || "匿名"));
+      row.appendChild(document.createTextNode("　" + (l.phone || "未留联系方式")));
+      row.appendChild(E("div", "meta", (l.course || "未选课程") + " · " + (l.time || "")));
+      if (l.msg) row.appendChild(E("div", "msg", l.msg));
+      c.appendChild(row);
+    });
+    const clr = E("button", "btn danger sm", "清空全部留言");
+    clr.addEventListener("click", function(){
+      if (!confirm("确定清空本机保存的全部留言？此操作不可撤销。")) return;
+      localStorage.removeItem(LEADS_KEY);
+      toast("已清空留言", true);
+      renderPanel();
+    });
+    c.appendChild(clr);
+  }
+  panel.appendChild(c);
+  panel.appendChild(E("div", "notice", "提示：留言只保存在当前浏览器。若希望访客的留言能集中到你这里，需要在展示页接入后端接口或表单服务（如金数据、腾讯问卷），这属于纯前端 H5 之外的配置。"));
+}
+
+/* SECTION: render cloud */
+function renderCloud(panel){
+  panel.appendChild(head("云端同步", "让展示页的内容不再只存在本机"));
+
+  const info = E("div", "notice");
+  info.appendChild(document.createTextNode("纯前端 H5 没有服务器，内容默认存在浏览器本机。要做到"));
+  info.appendChild(E("b", null, "一改全端生效"));
+  info.appendChild(document.createTextNode("：把配置导出成一个 .js 文件，上传到任意可访问的静态地址，再把地址填在下面。展示页打开时会读取这个文件，并且每 60 秒自动检查更新。"));
+  panel.appendChild(info);
+
+  const c = card("云端配置地址");
+  const url = localStorage.getItem(CL_URL_KEY) || "";
+  c.appendChild(field("配置文件地址（.js）", url, function(v){
+    localStorage.setItem(CL_URL_KEY, v.trim());
+    notify({ type: "cloud" });
+  }, { placeholder: "https://你的域名/config.js" }));
+
+  const on = localStorage.getItem(CL_ON_KEY) !== "0";
+  const swWrap = E("div", "fld");
+  const swRow = E("div", "img-row");
+  swRow.style.alignItems = "center";
+  const swTxt = E("div");
+  swTxt.style.cssText = "flex:1;min-width:150px;font-size:13px";
+  swTxt.textContent = on ? "已启用：展示页优先使用云端内容" : "已关闭：展示页只使用本机内容";
+  swRow.appendChild(swTxt);
+  const swBtn = E("button", "btn sm " + (on ? "gold" : ""), on ? "已启用" : "已关闭");
+  swBtn.type = "button";
+  swBtn.addEventListener("click", function(){
+    const next = localStorage.getItem(CL_ON_KEY) === "0";
+    localStorage.setItem(CL_ON_KEY, next ? "1" : "0");
+    notify({ type: "cloud" });
+    toast(next ? "已启用云端配置" : "已关闭云端配置", true);
+    renderPanel();
+  });
+  swRow.appendChild(swBtn);
+  swWrap.appendChild(swRow);
+  c.appendChild(swWrap);
+
+  const acts = E("div", "ops");
+  const cpBtn = E("button", null, "复制配置内容");
+  cpBtn.addEventListener("click", function(){
+    copyText(buildCloudJs(), "配置内容已复制，粘贴成 .js 文件上传即可", true);
+  });
+  const dlBtn = E("button", null, "下载 .js 文件");
+  dlBtn.addEventListener("click", function(){
+    downloadText("config.js", buildCloudJs(), "application/javascript");
+  });
+  const testBtn = E("button", null, "打开地址检查");
+  testBtn.addEventListener("click", function(){
+    const u = localStorage.getItem(CL_URL_KEY) || "";
+    if (!u){ toast("请先填写云端地址"); return; }
+    window.open(u, "_blank");
+  });
+  acts.appendChild(cpBtn); acts.appendChild(dlBtn); acts.appendChild(testBtn);
+  c.appendChild(acts);
+  panel.appendChild(c);
+
+  const c2 = card("操作顺序（四步）");
+  [
+    "在管理台改好内容，点【保存并生效】确认页面无误。",
+    "点上面的【下载 .js 文件】，得到一个 config.js。",
+    "把这个文件上传到你的静态托管（对象存储 / OSS / GitHub Pages 等），拿到它的公网链接。",
+    "把链接填进上面的「配置文件地址」，保存。之后所有打开展示页的设备都会读云端内容。"
+  ].forEach(function(t, i){
+    const row = E("div", "lead");
+    row.appendChild(E("b", null, "第 " + (i + 1) + " 步"));
+    row.appendChild(E("div", "msg", t));
+    c2.appendChild(row);
+  });
+  panel.appendChild(c2);
+}
+
+function buildCloudJs(){
+  return "/* 云丹唐卡工作室 · 云端配置 · 修改后重新上传即可实时生效 */\nwindow.TK_CONFIG = " + JSON.stringify(CONFIG, null, 2) + ";\n";
+}
+
+/* SECTION: render data */
+function renderData(panel){
+  panel.appendChild(head("数据与导出", "备份、迁移或恢复内容"));
+
+  const c = card("导出");
+  const acts = E("div", "ops");
+  const cp = E("button", null, "复制配置 JSON");
+  cp.addEventListener("click", function(){ copyText(JSON.stringify(CONFIG, null, 2), "配置 JSON 已复制", true); });
+  const dlJson = E("button", null, "下载 JSON 备份");
+  dlJson.addEventListener("click", function(){ downloadText("config.json", JSON.stringify(CONFIG, null, 2), "application/json"); });
+  const dlJs = E("button", null, "下载云端 JS");
+  dlJs.addEventListener("click", function(){ downloadText("config.js", buildCloudJs(), "application/javascript"); });
+  acts.appendChild(cp); acts.appendChild(dlJson); acts.appendChild(dlJs);
+  c.appendChild(acts);
+  panel.appendChild(c);
+
+  const c2 = card("从备份恢复");
+  const ta = E("textarea", "fld-inp");
+  ta.rows = 6;
+  ta.placeholder = '{ "site": { … }, "works": [ … ] }   或   window.TK_CONFIG = { … };';
+  c2.appendChild(ta);
+  const imp = E("button", "btn gold sm", "导入并覆盖");
+  imp.addEventListener("click", function(){
+    const raw = ta.value.trim();
+    if (!raw){ toast("请先粘贴备份内容"); return; }
+    try {
+      const cleaned = raw.replace(/^\s*window\.TK_CONFIG\s*=\s*/, "").replace(/;\s*$/, "");
+      const obj = JSON.parse(cleaned);
+      CONFIG = deepMerge(clone(DEFAULT_CONFIG), obj);
+      markDirty();
+      renderPanel();
+      toast("已导入，记得点【保存并生效】", true);
+    } catch(e){
+      toast("内容不是合法 JSON，请检查格式");
+    }
+  });
+  c2.appendChild(imp);
+  panel.appendChild(c2);
+
+  const c3 = card("存储与重置");
+  const sizeText = E("div", "hint");
+  let bytes = 0;
+  try { bytes = (localStorage.getItem(STORE_KEY) || "").length; } catch(e){ bytes = 0; }
+  sizeText.textContent = "当前本机已用约 " + Math.round(bytes / 1024) + " KB。浏览器通常上限约 5 MB，本地内联图片会占用较多空间。";
+  c3.appendChild(sizeText);
+
+  const ops = E("div", "ops");
+  const back = E("button", "danger", "恢复初始示例内容");
+  back.addEventListener("click", function(){
+    if (!confirm("确定丢弃本机保存的内容，恢复为初始示例？建议先导出备份。")) return;
+    localStorage.removeItem(STORE_KEY);
+    loadConfig();
+    dirty = false;
+    updateState();
+    renderPanel();
+    reloadPreview();
+    notify({ type: "reset" });
+    toast("已恢复初始内容", true);
+  });
+  const redo = E("button", null, "丢弃未保存改动");
+  redo.addEventListener("click", function(){
+    if (!confirm("确定丢弃当前未保存的改动？")) return;
+    loadConfig();
+    dirty = false;
+    updateState();
+    renderPanel();
+    toast("已重新读取已保存内容", true);
+  });
+  ops.appendChild(redo); ops.appendChild(back);
+  c3.appendChild(ops);
+  panel.appendChild(c3);
+}
+
+/* SECTION: panel router */
+function renderPanel(){
+  const panel = document.getElementById("panel");
+  panel.textContent = "";
+  panel.scrollTop = 0;
+  if (tab === "basic") renderBasic(panel);
+  else if (tab === "hero") renderHero(panel);
+  else if (tab === "works") renderWorks(panel);
+  else if (tab === "masters") renderMasters(panel);
+  else if (tab === "courses") renderCourses(panel);
+  else if (tab === "contact") renderContact(panel);
+  else if (tab === "leads") renderLeads(panel);
+  else if (tab === "cloud") renderCloud(panel);
+  else renderData(panel);
+}
+
+/* SECTION: io */
+function downloadText(name, text, mime){
+  try {
+    const blob = new Blob([text], { type: mime + ";charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1200);
+    toast("已下载 " + name, true);
+  } catch(e){
+    toast("下载失败，可改用复制按钮");
+  }
+}
+
+function copyText(text, okMsg, isOk){
+  const done = function(){ toast(okMsg || "已复制", isOk !== false); };
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(function(){ fallbackCopy(text, done); });
+  } else {
+    fallbackCopy(text, done);
+  }
+}
+function fallbackCopy(text, done){
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand("copy"); done(); } catch(e){ toast("复制失败，请手动选择"); }
+  ta.remove();
+}
+
+/* SECTION: save */
+function save(){
+  if (!String(CONFIG.site.brand || "").trim()){
+    toast("工作室名称不能为空");
+    tab = "basic";
+    buildNav();
+    renderPanel();
+    return;
+  }
+  if (!persist()) return;
+  dirty = false;
+  savedAt = new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" });
+  updateState();
+  notify({ type: "saved", at: Date.now() });
+  reloadPreview();
+  toast("已保存，展示页已同步更新", true);
+}
+
+/* SECTION: init */
+function bind(){
+  document.getElementById("btnSave").addEventListener("click", save);
+  document.getElementById("btnReload").addEventListener("click", function(){
+    reloadPreview();
+    toast("预览已刷新");
+  });
+  document.getElementById("btnOpenTab").addEventListener("click", function(){
+    window.open("index.html?preview=1", "_blank");
+  });
+  const pv = document.getElementById("preview");
+  document.getElementById("btnPreview").addEventListener("click", function(){
+    pv.classList.toggle("on");
+  });
+  document.getElementById("btnPvClose").addEventListener("click", function(){
+    pv.classList.remove("on");
+  });
+
+  document.addEventListener("keydown", function(e){
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s"){
+      e.preventDefault();
+      save();
+    }
+  });
+
+  window.addEventListener("storage", function(e){
+    if (e.key === STORE_KEY && !dirty){
+      loadConfig();
+      renderPanel();
+      reloadPreview();
+    }
+  });
+}
+
+function init(){
+  loadConfig();
+  buildNav();
+  renderPanel();
+  updateState();
+  bind();
+}
+
+init();
+</script>
+</body>
+</html>
