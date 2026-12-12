@@ -375,6 +375,46 @@ img{display:block;max-width:100%}
 }
 .cm-share svg{width:18px;height:18px;stroke:#FBEFC9;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 
+/* SECTION: share sheet */
+.sh-mask{
+  position:fixed;inset:0;z-index:210;display:none;align-items:flex-end;justify-content:center;
+  background:rgba(30,22,16,.52);padding:0;
+}
+.sh-mask.on{display:flex}
+.sh-sheet{
+  width:100%;max-width:480px;background:var(--card);border-radius:18px 18px 0 0;
+  padding:18px 18px calc(18px + env(safe-area-inset-bottom));position:relative;
+  box-shadow:0 -8px 30px rgba(80,56,30,.22);max-height:88vh;overflow:auto;
+}
+.sh-close{position:absolute;top:10px;right:12px;width:32px;height:32px;border-radius:50%;
+  background:#F1E6D3;color:var(--ink-2);font-size:18px;display:grid;place-items:center}
+.sh-title{margin:0 0 12px;font-size:15px;color:var(--ink);letter-spacing:.04em;padding-right:36px}
+.sh-preview{display:flex;gap:11px;padding:10px;border-radius:12px;background:#FAF3E6;border:1px solid var(--line);margin-bottom:10px}
+.sh-preview img{width:64px;height:64px;border-radius:8px;object-fit:cover;flex:none;background:#EFE3CD}
+.sh-preview .sh-pv-txt{min-width:0;flex:1;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.sh-preview .sh-pv-txt b{font-size:13.5px;color:var(--ink);font-weight:600;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.sh-preview .sh-pv-txt span{font-size:11.5px;color:var(--ink-3);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.sh-tip{margin:0 0 8px;font-size:12px;color:var(--ink-2);line-height:1.7}
+.sh-urlbox{display:block;margin-bottom:12px}
+.sh-urlbox input{
+  width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);
+  background:#FFFDF8;font-size:12px;color:var(--ink-2);font-family:var(--sans);
+}
+.sh-ops{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px}
+.sh-btn{
+  padding:11px 6px;border-radius:11px;border:1px solid var(--line);background:#FFFDF8;
+  font-size:13px;color:var(--ink-2);font-weight:500;
+}
+.sh-btn.main{background:linear-gradient(180deg,#B8492F,#8E2419);border-color:transparent;color:#FBEFC9;font-weight:600}
+.sh-btn[disabled]{opacity:.45}
+.sh-note{margin:10px 0 0;font-size:11.5px;color:var(--ink-3);line-height:1.7;text-align:center}
+.sh-linkbtn{
+  display:block;width:100%;margin-top:12px;padding:10px;border-radius:10px;
+  border:1px dashed var(--line);background:#FAF3E6;font-size:12.5px;color:var(--wine);text-align:center;
+}
+
 /* SECTION: lightbox */
 .lightbox{
   position:fixed;inset:0;z-index:200;display:none;background:rgba(12,8,6,.96);
@@ -654,6 +694,25 @@ img{display:block;max-width:100%}
       </div>
       <p class="wm-hint">转发出去后，对方点开就能直达这门课程。</p>
     </div>
+  </div>
+</div>
+
+<!-- SECTION: share sheet -->
+<div class="sh-mask" id="shMask">
+  <div class="sh-sheet">
+    <button class="sh-close" id="shClose" aria-label="关闭">×</button>
+    <h4 class="sh-title" id="shTitle">转发分享</h4>
+    <div class="sh-preview" id="shPreview"></div>
+    <p class="sh-tip" id="shTip">复制下面的链接发给对方，点开就能直达这一页。</p>
+    <label class="sh-urlbox">
+      <input id="shUrl" type="text" readonly>
+    </label>
+    <div class="sh-ops">
+      <button class="sh-btn main" id="shCopy">复制链接</button>
+      <button class="sh-btn" id="shCopyText">复制图文</button>
+      <button class="sh-btn" id="shNative">系统分享</button>
+    </div>
+    <p class="sh-note" id="shNote"></p>
   </div>
 </div>
 
@@ -1475,35 +1534,72 @@ async function downloadImage(){
   }
 }
 
+/* SECTION: share panel */
+let shCtx = { link: "", title: "", desc: "", img: "" };
+
+function openSharePanel(ctx){
+  shCtx = ctx || {};
+  const mask = document.getElementById("shMask");
+  const pv = document.getElementById("shPreview");
+  pv.textContent = "";
+  if (ctx.img){
+    const im = IMG(ctx.img, ctx.title || "");
+    pv.appendChild(im);
+  }
+  const box = E("div", "sh-pv-txt");
+  box.appendChild(E("b", null, ctx.title || "唐卡作品"));
+  box.appendChild(E("span", null, ctx.desc || ((CONFIG.site || {}).brand || "")));
+  pv.appendChild(box);
+  document.getElementById("shTitle").textContent = ctx.panelTitle || "转发分享";
+  document.getElementById("shUrl").value = ctx.link || "";
+  const note = document.getElementById("shNote");
+  note.textContent = "微信里直接粘贴即可发出；对方点开链接会直达这一页。";
+  const nativeBtn = document.getElementById("shNative");
+  if (navigator.share){
+    nativeBtn.removeAttribute("disabled");
+    nativeBtn.textContent = "系统分享";
+  } else {
+    nativeBtn.setAttribute("disabled", "disabled");
+    nativeBtn.textContent = "系统分享";
+  }
+  mask.classList.add("on");
+}
+
+function closeSharePanel(){
+  document.getElementById("shMask").classList.remove("on");
+}
+
 async function shareWork(){
   const w = currentWork;
   if (!w) return;
   const link = shareUrlFor("work", w.id || "");
-  const text = (w.title || "唐卡作品") + " · " + ((CONFIG.site || {}).brand || "");
-  applyShareMeta(text, w.desc || "", w.img || "");
-  if (navigator.share){
-    try {
-      await navigator.share({ title: text, text: text, url: link });
-      return;
-    } catch(e){ /* 用户取消，继续走复制 */ }
-  }
-  copyText(text + "\n" + link + "\n点开链接即可看这幅作品", "作品的专属链接已复制，去微信粘贴分享吧");
+  const brand = (CONFIG.site || {}).brand || "";
+  const title = w.title || "唐卡作品";
+  applyShareMeta(title + " · " + brand, w.desc || "", w.img || "");
+  openSharePanel({
+    link: link,
+    title: title,
+    desc: [w.materialTag, w.year].filter(Boolean).join(" · ") || brand,
+    img: w.img || "",
+    panelTitle: "转发这幅作品"
+  });
 }
 
 async function shareCourse(c){
   const co = c || currentCourse;
   if (!co) return;
   const link = shareUrlFor("course", co.id || "");
-  const text = (co.name || "课程") + " · " + ((CONFIG.site || {}).brand || "");
-  const desc = "¥" + (co.price || "—") + " · " + [co.lessons, co.duration, co.level].filter(Boolean).join(" · ");
-  applyShareMeta(text, desc, co.img || "");
-  if (navigator.share){
-    try {
-      await navigator.share({ title: text, text: text, url: link });
-      return;
-    } catch(e){ /* 用户取消，继续走复制 */ }
-  }
-  copyText(text + "\n" + desc + "\n" + link + "\n点开链接即可看这门课", "课程的专属链接已复制，去微信粘贴分享吧");
+  const brand = (CONFIG.site || {}).brand || "";
+  const title = co.name || "课程";
+  const desc = [co.price ? "¥" + co.price : "", co.lessons, co.duration, co.level].filter(Boolean).join(" · ");
+  applyShareMeta(title + " · " + brand, desc, co.img || "");
+  openSharePanel({
+    link: link,
+    title: title,
+    desc: desc || brand,
+    img: co.img || "",
+    panelTitle: "转发这门课"
+  });
 }
 
 /* 打开分享链接时，自动跳到对应的作品或课程 */
@@ -1725,11 +1821,34 @@ function bindEvents(){
   });
   document.getElementById("cmShare").addEventListener("click", function(){ shareCourse(currentCourse); });
 
+  /* 转发面板 */
+  document.getElementById("shClose").addEventListener("click", closeSharePanel);
+  document.getElementById("shMask").addEventListener("click", function(e){
+    if (e.target === document.getElementById("shMask")) closeSharePanel();
+  });
+  document.getElementById("shCopy").addEventListener("click", function(){
+    copyText(shCtx.link || "", "链接已复制，去微信粘贴发送吧");
+  });
+  document.getElementById("shCopyText").addEventListener("click", function(){
+    const t = (shCtx.title || "") + "\n" + (shCtx.desc || "") + "\n" + (shCtx.link || "");
+    copyText(t.trim(), "图文内容已复制，去微信粘贴发送吧");
+  });
+  document.getElementById("shNative").addEventListener("click", async function(){
+    if (!navigator.share){ toast("当前浏览器不支持系统分享，请用复制链接"); return; }
+    try {
+      await navigator.share({ title: shCtx.title || "", text: shCtx.desc || "", url: shCtx.link || "" });
+    } catch(e){ /* 用户取消 */ }
+  });
+  const shUrlInput = document.getElementById("shUrl");
+  shUrlInput.addEventListener("focus", function(){ shUrlInput.select(); });
+  shUrlInput.addEventListener("click", function(){ shUrlInput.select(); });
+
   window.addEventListener("hashchange", function(){ openFromUrl(); });
   window.addEventListener("popstate", function(){ openFromUrl(); });
 
   document.addEventListener("keydown", function(e){
     if (e.key !== "Escape") return;
+    closeSharePanel();
     closeLightbox();
     closeWork();
     closeCourse();
