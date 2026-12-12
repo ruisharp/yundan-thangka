@@ -844,6 +844,7 @@ function renderCourses(panel){
       field("难度 / 对象", co.level, function(v){ co.level = v; }, { placeholder: "如：零基础可学" }),
       field("价格（只填数字）", co.price, function(v){ co.price = v; }, { placeholder: "168" })
     ]));
+    item.appendChild(imageField("课程封面图（可留空）", co.img, function(v){ co.img = v; }));
     item.appendChild(field("课程介绍", co.desc, function(v){ co.desc = v; }, { textarea: true, rows: 3 }));
     item.appendChild(field("课程要点（每行一条）", (co.points || []).join("\n"), function(v){
       co.points = v.split(/\r?\n/).map(function(x){ return x.trim(); }).filter(Boolean);
@@ -851,7 +852,7 @@ function renderCourses(panel){
   });
   const add = E("button", "add-btn", "＋ 添加一门课程");
   add.addEventListener("click", function(){
-    CONFIG.courses.push({ id: "c" + Date.now(), name: "新课程", badge: "", lessons: "", duration: "", level: "", price: "", desc: "", points: [] });
+    CONFIG.courses.push({ id: "c" + Date.now(), name: "新课程", badge: "", lessons: "", duration: "", level: "", price: "", img: "", desc: "", points: [] });
     markDirty();
     renderPanel();
   });
