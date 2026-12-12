@@ -5,6 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no">
 <title>云丹唐卡艺术工作室</title>
+<meta name="description" content="云丹唐卡艺术工作室 · 手工矿物颜料唐卡绘制与零基础体验课程">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="云丹唐卡艺术工作室">
+<meta property="og:title" content="云丹唐卡艺术工作室">
+<meta property="og:description" content="手工矿物颜料唐卡绘制与零基础体验课程">
+<meta property="og:image" content="">
+<meta itemprop="image" content="">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="云丹唐卡艺术工作室">
+<meta name="twitter:description" content="手工矿物颜料唐卡绘制与零基础体验课程">
+<meta name="twitter:image" content="">
 <style>
 /* SECTION: tokens */
 :root{
@@ -350,6 +361,19 @@ img{display:block;max-width:100%}
 .wm-actions button.main{background:linear-gradient(180deg,#B8492F,#8E2419);border-color:transparent;color:#FBEFC9}
 .wm-actions button.main svg{stroke:#FBEFC9}
 .wm-hint{margin:12px 0 0;font-size:11px;color:var(--ink-3);line-height:1.7;text-align:center}
+.cm-imgwrap{margin:0 12px;border-radius:14px;overflow:hidden;background:#F7EEDD}
+.cm-imgwrap img{width:100%;max-height:46vh;object-fit:cover;display:block}
+.cm-imgwrap:empty{display:none}
+.cm-points{margin-top:12px}
+.cm-points ul{margin:0;padding-left:18px;font-size:13px;color:var(--ink-2);line-height:1.95}
+.cm-actions{display:grid;grid-template-columns:1fr;gap:9px;margin-top:16px}
+.cm-share{
+  display:flex;align-items:center;justify-content:center;gap:7px;padding:12px;border-radius:12px;
+  font-size:14px;font-weight:600;letter-spacing:.06em;color:#FBEFC9;
+  background:linear-gradient(180deg,#B8492F,#8E2419);border:1px solid transparent;
+  box-shadow:0 6px 18px rgba(142,36,25,.28);
+}
+.cm-share svg{width:18px;height:18px;stroke:#FBEFC9;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 
 /* SECTION: lightbox */
 .lightbox{
@@ -611,6 +635,28 @@ img{display:block;max-width:100%}
   </div>
 </div>
 
+<!-- SECTION: course modal -->
+<div class="modal" id="courseModal">
+  <div class="modal-sheet">
+    <button class="modal-close" id="cmClose" aria-label="关闭">×</button>
+    <div class="cm-imgwrap" id="cmWrap"></div>
+    <div class="wm-body">
+      <h3 id="cmTitle"></h3>
+      <div class="wm-tags" id="cmTags"></div>
+      <p class="desc" id="cmDesc"></p>
+      <div class="wm-meta" id="cmMeta"></div>
+      <div class="cm-points" id="cmPoints"></div>
+      <div class="cm-actions">
+        <button class="cm-share" id="cmShare">
+          <svg viewBox="0 0 24 24"><circle cx="17" cy="6" r="2.4"/><circle cx="7" cy="12" r="2.4"/><circle cx="17" cy="18" r="2.4"/><path d="M9.2 10.9l5.6-3.4M9.2 13.1l5.6 3.4"/></svg>
+          转发这门课
+        </button>
+      </div>
+      <p class="wm-hint">转发出去后，对方点开就能直达这门课程。</p>
+    </div>
+  </div>
+</div>
+
 <!-- SECTION: lightbox -->
 <div class="lightbox" id="lightbox">
   <button class="lb-close" id="lbClose" aria-label="关闭">×</button>
@@ -726,6 +772,7 @@ let heroIndex = 0;
 let activePage = "home";
 let activeWorkFilter = "全部";
 let currentWork = null;
+let currentCourse = null;
 let cloudTimer = null;
 let syncing = false;
 
@@ -1032,11 +1079,10 @@ function courseRow(c, wide){
   pr.appendChild(document.createTextNode(c.price || "—"));
   body.appendChild(pr);
   row.appendChild(body);
-  const b = E("button", "c-btn", wide ? "立即咨询" : "课程详情");
+  const b = E("button", "c-btn", "查看详情");
   b.addEventListener("click", function(ev){
     ev.stopPropagation();
-    if (wide) go("consult");
-    else openCourse(c);
+    openCourse(c);
   });
   row.appendChild(b);
   row.addEventListener("click", function(){ openCourse(c); });
@@ -1116,9 +1162,7 @@ function renderMasters(){
     const acts = E("div", "acts");
     const b1 = E("button", "solid-btn", "预约指导");
     b1.addEventListener("click", function(){ go("consult"); });
-    const b2 = E("button", "ghost-btn", "看看老师作品");
-    b2.addEventListener("click", function(){ go("works"); });
-    acts.appendChild(b1); acts.appendChild(b2);
+    acts.appendChild(b1);
     card.appendChild(acts);
     box.appendChild(card);
   });
@@ -1147,8 +1191,8 @@ function renderCourses(){
     tip.style.cssText = "font-size:11.8px;color:var(--ink-3)";
     tip.textContent = "名额有限 · 需提前预约";
     foot.appendChild(tip);
-    const b = E("button", "solid-btn", "报名咨询");
-    b.addEventListener("click", function(){ go("consult"); });
+    const b = E("button", "solid-btn", "转发这门课");
+    b.addEventListener("click", function(){ shareCourse(c); });
     foot.appendChild(b);
     card.appendChild(foot);
     box.appendChild(card);
@@ -1316,9 +1360,93 @@ function closeWork(){
   document.body.style.overflow = "";
 }
 
-function openCourse(c){
-  const msg = "课程：" + (c.name || "") + "｜" + [c.lessons, c.duration, c.level].filter(Boolean).join(" · ") + "｜¥" + (c.price || "");
-  copyText(msg + "\n如需报名可联系顾问微信：" + ((CONFIG.contact || {}).wechat || ""), "课程信息已复制，可粘贴给顾问");
+function openCourse(c, silent){
+  if (!c) return;
+  currentCourse = c;
+  const wrap = document.getElementById("cmWrap");
+  wrap.textContent = "";
+  if (c.img){
+    const ci = IMG(c.img, c.name || "课程封面", "cm-cover");
+    ci.addEventListener("click", function(){ openLightbox(c.img); });
+    wrap.appendChild(ci);
+  }
+  document.getElementById("cmTitle").textContent = c.name || "课程";
+  const tags = document.getElementById("cmTags");
+  tags.textContent = "";
+  if (c.badge) tags.appendChild(E("span", null, "第 " + c.badge + " 期"));
+  [c.level, c.lessons, c.duration].forEach(function(t, i){
+    if (t) tags.appendChild(E("span", null, [null, "共 ", "每次 "][i] + t));
+  });
+  document.getElementById("cmDesc").textContent = c.desc || "暂无课程介绍。";
+  const meta = document.getElementById("cmMeta");
+  meta.textContent = "";
+  [["学费", c.price ? "¥" + c.price : ""], ["课时", c.lessons], ["每次时长", c.duration], ["适合对象", c.level]].forEach(function(pair){
+    if (!pair[1]) return;
+    const d = E("div");
+    d.appendChild(E("b", null, pair[1]));
+    d.appendChild(document.createTextNode(pair[0]));
+    meta.appendChild(d);
+  });
+  const pts = document.getElementById("cmPoints");
+  pts.textContent = "";
+  if (c.points && c.points.length){
+    const ul = document.createElement("ul");
+    c.points.forEach(function(p){ if (p) ul.appendChild(E("li", null, p)); });
+    pts.appendChild(ul);
+  }
+  applyShareMeta(c.name || "课程", "云丹唐卡 · 课程介绍", c.img || "");
+  document.getElementById("courseModal").classList.add("on");
+  document.body.style.overflow = "hidden";
+  if (!silent) setHash("course", c.id || "", true);
+}
+
+function closeCourse(){
+  document.getElementById("courseModal").classList.remove("on");
+  document.body.style.overflow = "";
+  currentCourse = null;
+  if (location.hash.indexOf("#course") === 0) setHash("course", "", true);
+}
+
+/* SECTION: share deep link */
+function siteBase(){
+  return location.origin + location.pathname;
+}
+function shareUrlFor(kind, id){
+  return siteBase() + "?" + kind + "=" + encodeURIComponent(id) + "#" + kind + "=" + encodeURIComponent(id);
+}
+function setHash(kind, id, replace){
+  const h = id ? "#" + kind + "=" + encodeURIComponent(id) : "#" + kind;
+  try {
+    if (replace && history.replaceState) history.replaceState(null, "", h);
+    else history.pushState ? history.pushState(null, "", h) : (location.hash = h);
+  } catch(e){}
+}
+function findWork(id){
+  return (CONFIG.works || []).filter(function(w){ return String(w.id) === String(id); })[0] || null;
+}
+function findCourse(id){
+  return (CONFIG.courses || []).filter(function(c){ return String(c.id) === String(id); })[0] || null;
+}
+
+/* 让微信等平台抓取到对应的标题与图片：分享前把作品图写进 og:image */
+function applyShareMeta(title, desc, img){
+  document.title = title;
+  const set = function(sel, val, attr){
+    const el = document.querySelector(sel);
+    if (el && val) el.setAttribute(attr, val);
+  };
+  set('meta[property="og:title"]', title, "content");
+  set('meta[name="twitter:title"]', title, "content");
+  if (desc){
+    set('meta[property="og:description"]', desc, "content");
+    set('meta[name="twitter:description"]', desc, "content");
+    set('meta[name="description"]', desc, "content");
+  }
+  if (img){
+    set('meta[property="og:image"]', img, "content");
+    set('meta[name="twitter:image"]', img, "content");
+    set('meta[itemprop="image"]', img, "content");
+  }
 }
 
 /* SECTION: image actions */
@@ -1350,14 +1478,65 @@ async function downloadImage(){
 async function shareWork(){
   const w = currentWork;
   if (!w) return;
+  const link = shareUrlFor("work", w.id || "");
   const text = (w.title || "唐卡作品") + " · " + ((CONFIG.site || {}).brand || "");
+  applyShareMeta(text, w.desc || "", w.img || "");
   if (navigator.share){
     try {
-      await navigator.share({ title: text, text: text, url: location.href });
+      await navigator.share({ title: text, text: text, url: link });
       return;
     } catch(e){ /* 用户取消，继续走复制 */ }
   }
-  copyText(text + "\n" + location.href, "链接已复制，去微信粘贴分享吧");
+  copyText(text + "\n" + link + "\n点开链接即可看这幅作品", "作品的专属链接已复制，去微信粘贴分享吧");
+}
+
+async function shareCourse(c){
+  const co = c || currentCourse;
+  if (!co) return;
+  const link = shareUrlFor("course", co.id || "");
+  const text = (co.name || "课程") + " · " + ((CONFIG.site || {}).brand || "");
+  const desc = "¥" + (co.price || "—") + " · " + [co.lessons, co.duration, co.level].filter(Boolean).join(" · ");
+  applyShareMeta(text, desc, co.img || "");
+  if (navigator.share){
+    try {
+      await navigator.share({ title: text, text: text, url: link });
+      return;
+    } catch(e){ /* 用户取消，继续走复制 */ }
+  }
+  copyText(text + "\n" + desc + "\n" + link + "\n点开链接即可看这门课", "课程的专属链接已复制，去微信粘贴分享吧");
+}
+
+/* 打开分享链接时，自动跳到对应的作品或课程 */
+function openFromUrl(){
+  let kind = "", id = "";
+  const h = location.hash.replace(/^#/, "");
+  if (h){
+    const p = h.split("=");
+    kind = p[0]; id = decodeURIComponent(p[1] || "");
+  }
+  if (!id){
+    const q = new URLSearchParams(location.search);
+    ["work", "course"].forEach(function(k){
+      const v = q.get(k);
+      if (v && !id){ kind = k; id = v; }
+    });
+  }
+  if (!kind || !id) return false;
+  if (kind === "work"){
+    const w = findWork(id);
+    if (!w) return false;
+    go("works");
+    openWork(w);
+    return true;
+  }
+  if (kind === "course"){
+    const c = findCourse(id);
+    if (!c) return false;
+    go("courses");
+    openCourse(c, true);
+    return true;
+  }
+  return false;
 }
 
 function copyText(text, okMsg){
@@ -1540,10 +1719,20 @@ function bindEvents(){
 
   bindLightbox();
 
+  document.getElementById("cmClose").addEventListener("click", closeCourse);
+  document.getElementById("courseModal").addEventListener("click", function(e){
+    if (e.target === document.getElementById("courseModal")) closeCourse();
+  });
+  document.getElementById("cmShare").addEventListener("click", function(){ shareCourse(currentCourse); });
+
+  window.addEventListener("hashchange", function(){ openFromUrl(); });
+  window.addEventListener("popstate", function(){ openFromUrl(); });
+
   document.addEventListener("keydown", function(e){
     if (e.key !== "Escape") return;
     closeLightbox();
     closeWork();
+    closeCourse();
     closeSearch();
     closeDrawer();
   });
@@ -1570,6 +1759,19 @@ async function init(){
     const changed = await loadRemoteConfig();
     if (changed) renderAll();
   }
+
+  /* 分享链接直达：作品或课程 */
+  const first = (CONFIG.hero || []).filter(Boolean)[0] || "";
+  if (!document.querySelector('meta[property="og:image"]').getAttribute("content") && first){
+    applyShareMeta((CONFIG.site || {}).brand || document.title, (CONFIG.site || {}).slogan || "", first);
+  }
+  if (!openFromUrl()){
+    const h = location.hash.replace(/^#/, "");
+    if (h.indexOf("work=") === 0 || h.indexOf("course=") === 0){
+      setHash(h.split("=")[0], "", true);
+    }
+  }
+
   startCloudLoop();
 }
 
