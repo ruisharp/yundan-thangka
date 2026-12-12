@@ -3,10 +3,10 @@ window.TK_CONFIG = {
   "site": {
     "brand": "岩画间艺术工作室",
     "tagline": "以岩为彩 观照本心",
-    "heroTitle": "云丹唐卡艺术工作室｜以矿彩为墨 观照本心",
+    "heroTitle": "岩画间艺术工作室｜以岩为彩 观照本心",
     "heroSub": "探千年矿彩之美 · 体验非遗唐卡绘制",
     "heroCta": "了解更多",
-    "heroCtaTarget": "works",
+    "heroCtaTarget": "consult",
     "studioTitle": "关于工作室",
     "studioBody": "我们致力于传承传统文化绘画技艺，以天然矿物颜料与金箔为媒介，绘制承载信仰与美学的神圣艺术。每一笔勾线，都是对传统的致敬；每一寸敷色，都是与古老文明的对话。",
     "worksSub": "每一笔皆有来处",
