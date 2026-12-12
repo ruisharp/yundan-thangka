@@ -184,6 +184,12 @@ img{display:block;max-width:100%}
   box-shadow:inset 0 -2px 6px rgba(0,0,0,.18),0 2px 8px rgba(120,90,50,.18);
 }
 .c-ico svg{width:24px;height:24px;stroke:#FDF3DC;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.c-ico-img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;cursor:zoom-in}
+.c-ico--img{
+  width:62px;height:62px;border-radius:12px;background:#F7EEDD;overflow:hidden;
+  box-shadow:0 2px 8px rgba(120,90,50,.18);
+}
+.c-cover{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;display:block;margin-top:10px;background:#F7EEDD;cursor:zoom-in}
 .c-body{flex:1;min-width:0}
 .c-name{font-size:14px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .c-badge{
@@ -1005,9 +1011,16 @@ function masterRow(m, compact){
 function courseRow(c, wide){
   const row = E("div", "course");
   const ico = E("div", "c-ico");
-  const colors = ["linear-gradient(160deg,#2A3D63,#16233C)", "linear-gradient(160deg,#1F5148,#123A33)", "linear-gradient(160deg,#6B3A22,#3F2113)"];
-  ico.style.background = colors[(CONFIG.courses || []).indexOf(c) % colors.length] || colors[0];
-  ico.appendChild(brushIcon());
+  if (c.img){
+    ico.classList.add("c-ico--img");
+    const ci = IMG(c.img, c.name || "课程封面", "c-ico-img");
+    ci.addEventListener("click", function(ev){ ev.stopPropagation(); openLightbox(c.img); });
+    ico.appendChild(ci);
+  } else {
+    const colors = ["linear-gradient(160deg,#2A3D63,#16233C)", "linear-gradient(160deg,#1F5148,#123A33)", "linear-gradient(160deg,#6B3A22,#3F2113)"];
+    ico.style.background = colors[(CONFIG.courses || []).indexOf(c) % colors.length] || colors[0];
+    ico.appendChild(brushIcon());
+  }
   row.appendChild(ico);
   const body = E("div", "c-body");
   const nm = E("div", "c-name", c.name || "课程");
