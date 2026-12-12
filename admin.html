@@ -959,8 +959,12 @@ function renderCloud(panel){
   const cfgBtn = E("button", "btn sm", "发布设置");
   cfgBtn.type = "button";
   cfgBtn.addEventListener("click", function(){ showPublishSettings(); });
+  const tokenTestBtn = E("button", "btn sm", "检测令牌");
+  tokenTestBtn.type = "button";
+  tokenTestBtn.addEventListener("click", function(){ testToken(); });
   praw.appendChild(pubBtn);
   praw.appendChild(cfgBtn);
+  praw.appendChild(tokenTestBtn);
   pub.appendChild(praw);
   panel.appendChild(pub);
 
@@ -1077,7 +1081,8 @@ function showPublishSettings(){
   box.appendChild(E("h3", null, "发布设置"));
   const tip = E("div", "hint");
   tip.style.marginBottom = "10px";
-  tip.textContent = "用于把内容发布到 GitHub Pages 仓库。Token 需要仓库的 Contents 读写权限，只存在本机浏览器里。";
+  tip.textContent = "用于把内容发布到 GitHub Pages 仓库。Token 需要仓库的 Contents 读写权限，只存在本机浏览器里。"
+    + "如果发布时报 401，通常是令牌复制不完整、已过期，或生成时没勾选该仓库的 Contents 读写权限。";
   box.appendChild(tip);
 
   const form = E("div", "form");
@@ -1132,8 +1137,14 @@ function utf8ToBase64(str){
 
 async function doPublish(btn){
   const p = getPub();
-  if (!p.token){
+  const tk = String(p.token || "").trim();
+  if (!tk){
     toast("请先在【发布设置】里填写访问令牌 Token");
+    showPublishSettings();
+    return;
+  }
+  if (!/^(github_pat_|ghp_)/.test(tk)){
+    toast("令牌格式不对：GitHub 令牌通常以 github_pat_ 或 ghp_ 开头，请重新复制");
     showPublishSettings();
     return;
   }
@@ -1141,10 +1152,14 @@ async function doPublish(btn){
   btn.disabled = true;
   btn.textContent = "正在发布…";
   try {
+    const my = await checkToken(tk);
+    if (my && my.login && p.owner && my.login.toLowerCase() !== p.owner.toLowerCase()){
+      throw new Error("令牌属于账号 " + my.login + "，但仓库拥有者填的是 " + p.owner + "，两者不一致");
+    }
     const api = "https://api.github.com/repos/" + encodeURIComponent(p.owner) + "/" +
       encodeURIComponent(p.repo) + "/contents/" + p.path.replace(/^\/+/, "");
     const headers = {
-      "Authorization": "Bearer " + p.token,
+      "Authorization": "Bearer " + tk,
       "Accept": "application/vnd.github+json"
     };
     let sha = null;
@@ -1156,7 +1171,13 @@ async function doPublish(btn){
     if (headRes.ok){
       const j = await headRes.json();
       sha = j && j.sha ? j.sha : null;
-    } else if (headRes.status !== 404){
+    } else if (headRes.status === 401){
+      throw new Error("令牌无效或已过期（GitHub 返回 401），请重新生成后再填一次");
+    } else if (headRes.status === 403){
+      throw new Error("令牌没有这个仓库的内容读写权限，请在权限里把 Contents 设为 Read and write");
+    } else if (headRes.status === 404){
+      throw new Error("找不到仓库 " + p.owner + "/" + p.repo + "，或令牌未被授权访问该仓库（只勾选了这个仓库才有效）");
+    } else {
       const t = await headRes.text();
       throw new Error("读取线上文件失败（" + headRes.status + "）：" + t.slice(0, 160));
     }
@@ -1173,20 +1194,67 @@ async function doPublish(btn){
     });
     if (!putRes.ok){
       const t = await putRes.text();
-      let msg = t;
-      try { const j = JSON.parse(t); if (j.message) msg = j.message; } catch(e){}
-      throw new Error("提交失败（" + putRes.status + "）：" + msg);
+      let detail = t;
+      try { const j = JSON.parse(t); if (j.message) detail = j.message; } catch(e){}
+      if (putRes.status === 401) detail = "令牌无效或已过期，请重新生成后再填一次";
+      if (putRes.status === 403) detail = "令牌权限不足，需要 Contents 的 Read and write 权限";
+      throw new Error("提交失败（" + putRes.status + "）：" + detail);
     }
-    toast("已提交到公网，约 1 分钟内展示页会更新");
+    toast("已提交到公网，约 1 分钟内展示页会更新", true);
     dirty = false;
     window.setTimeout(function(){
       toast("公网配置地址：" + p.site.replace(/\/+$/, "") + "/" + p.path);
-    }, 1200);
+    }, 1600);
   } catch (err){
     toast("发布失败：" + (err && err.message ? err.message : "网络异常"));
   } finally {
     btn.disabled = false;
     btn.textContent = old || "发布到公网";
+  }
+}
+
+async function checkToken(tk){
+  if (!/^(github_pat_|ghp_)/.test(tk)){
+    throw new Error("令牌格式不对，GitHub 令牌通常以 github_pat_ 或 ghp_ 开头");
+  }
+  const res = await fetch("https://api.github.com/user", {
+    headers: { "Authorization": "Bearer " + tk, "Accept": "application/vnd.github+json" },
+    cache: "no-store"
+  });
+  if (res.status === 401) throw new Error("令牌无效或已过期（401），请重新生成");
+  if (!res.ok){
+    const t = await res.text();
+    throw new Error("检测令牌失败（" + res.status + "）：" + t.slice(0, 120));
+  }
+  return res.json();
+}
+
+async function testToken(){
+  const p = getPub();
+  const tk = String(p.token || "").trim();
+  if (!tk){
+    toast("还没有填写令牌");
+    showPublishSettings();
+    return;
+  }
+  toast("正在检测令牌…");
+  try {
+    const my = await checkToken(tk);
+    const repoRes = await fetch("https://api.github.com/repos/" + encodeURIComponent(p.owner) + "/" + encodeURIComponent(p.repo), {
+      headers: { "Authorization": "Bearer " + tk, "Accept": "application/vnd.github+json" },
+      cache: "no-store"
+    });
+    if (repoRes.status === 404){
+      toast("令牌有效（账号 " + my.login + "），但没有 " + p.owner + "/" + p.repo + " 的访问权限，请在令牌设置里勾选该仓库");
+      return;
+    }
+    if (!repoRes.ok){
+      toast("令牌有效（账号 " + my.login + "），但读取仓库信息失败：" + repoRes.status);
+      return;
+    }
+    toast("令牌可用：账号 " + my.login + "，仓库 " + p.owner + "/" + p.repo + " 已授权", true);
+  } catch (err){
+    toast("检测失败：" + (err && err.message ? err.message : "网络异常"));
   }
 }
 
