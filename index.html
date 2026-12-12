@@ -272,6 +272,20 @@ img{display:block;max-width:100%}
 .qr-box{margin:14px 12px 0;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;text-align:center;box-shadow:var(--shadow)}
 .qr-box .sec-title{justify-content:center;margin-bottom:4px}
 .qr-box img{width:168px;height:168px;object-fit:contain;margin:10px auto 6px;border-radius:8px;background:#fff}
+.qr-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 12px 0}
+.qr-item{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 10px 12px;
+  text-align:center;box-shadow:var(--shadow);
+}
+.qr-item .qt{font-size:13.5px;font-weight:600;color:var(--ink);letter-spacing:.04em}
+.qr-item .qs{font-size:11px;color:var(--ink-3);margin-top:3px;line-height:1.6;min-height:17px}
+.qr-item .qimg{width:100%;aspect-ratio:1/1;margin:9px 0 8px;border-radius:10px;background:#fff;object-fit:contain;display:block}
+.qr-item .qph{
+  width:100%;aspect-ratio:1/1;margin:9px 0 8px;border-radius:10px;border:1px dashed var(--line);
+  display:grid;place-items:center;text-align:center;color:var(--ink-3);font-size:11px;line-height:1.8;white-space:pre-line;
+  background:repeating-linear-gradient(45deg,#FBF4E7,#FBF4E7 8px,#F7EEDD 8px,#F7EEDD 16px);
+}
+.qr-item .qact{display:flex;justify-content:center;gap:8px}
 .qr-ph{
   width:168px;height:168px;margin:10px auto 6px;border-radius:8px;border:1px dashed var(--line);
   display:grid;place-items:center;color:var(--ink-3);font-size:12px;line-height:1.7;white-space:pre-line;
@@ -506,28 +520,8 @@ img{display:block;max-width:100%}
         <h2>咨询与到访</h2>
         <p id="consultSub">欢迎来工作室看画、聊画</p>
       </div>
-      <div class="qr-box" id="qrBox"></div>
+      <div class="qr-grid" id="qrGrid"></div>
       <div class="consult-card" id="consultCard"></div>
-      <form class="form" id="consultForm">
-        <div class="frow">
-          <label for="cfName">称呼</label>
-          <input id="cfName" type="text" placeholder="怎么称呼您" autocomplete="name">
-        </div>
-        <div class="frow">
-          <label for="cfPhone">联系方式</label>
-          <input id="cfPhone" type="text" placeholder="手机号或微信号" autocomplete="tel">
-        </div>
-        <div class="frow">
-          <label for="cfCourse">想了解的课程</label>
-          <select id="cfCourse"></select>
-        </div>
-        <div class="frow">
-          <label for="cfMsg">留言</label>
-          <textarea id="cfMsg" placeholder="想学的内容、可上课的时间、其他问题"></textarea>
-        </div>
-        <button class="submit-btn" type="submit">提交咨询</button>
-        <p class="form-note">提交后我们会尽快与您联系。</p>
-      </form>
       <div class="site-footer"><div class="orn"><i></i><b></b><i></i></div></div>
     </section>
 
@@ -700,7 +694,13 @@ const DEFAULT_CONFIG = {
     address: "湖北省武汉市武昌区昙华林 12 号 3 楼",
     hours: "周二至周日 10:00 — 19:00（周一闭馆）",
     qr: "",
-    qrTip: "扫码添加课程顾问，发送「唐卡」获取课程表与作品集"
+    qrTip: "扫码添加课程顾问，发送「唐卡」获取课程表与作品集",
+    mpTitle: "工作室公众号",
+    mpTip: "长按识别 · 看新作与课程",
+    mpQr: "",
+    videoTitle: "工作室视频号",
+    videoTip: "长按识别 · 看绘制过程",
+    videoQr: ""
   }
 };
 
@@ -1146,18 +1146,35 @@ function renderCourses(){
 /* SECTION: render consult */
 function renderConsult(){
   const c = CONFIG.contact || {};
-  const qr = document.getElementById("qrBox");
-  qr.textContent = "";
-  const t = E("div", "sec-title");
-  t.appendChild(E("i"));
-  t.appendChild(E("span", null, "添加顾问微信"));
-  qr.appendChild(t);
-  if (c.qr){
-    qr.appendChild(IMG(c.qr, "顾问微信二维码"));
-  } else {
-    qr.appendChild(E("div", "qr-ph", "微信二维码位\n由工作室后台配置"));
-  }
-  if (c.qrTip) qr.appendChild(E("p", "form-note", c.qrTip));
+  const grid = document.getElementById("qrGrid");
+  if (!grid) return;
+  grid.textContent = "";
+
+  const items = [
+    { title: c.mpTitle || "工作室公众号", tip: c.mpTip || "", img: c.mpQr || "", ph: "公众号二维码位\n由工作室后台配置" },
+    { title: c.videoTitle || "工作室视频号", tip: c.videoTip || "", img: c.videoQr || "", ph: "视频号二维码位\n由工作室后台配置" }
+  ];
+
+  items.forEach(function(it){
+    const box = E("div", "qr-item");
+    box.appendChild(E("div", "qt", it.title));
+    box.appendChild(E("div", "qs", it.tip || "长按识别"));
+    if (it.img){
+      const im = IMG(it.img, it.title, "qimg");
+      im.addEventListener("click", function(){ openLightbox(it.img); });
+      box.appendChild(im);
+      const act = E("div", "qact");
+      const b = E("button", "ghost-btn", "看大图");
+      b.style.padding = "6px 11px";
+      b.style.fontSize = "12px";
+      b.addEventListener("click", function(){ openLightbox(it.img); });
+      act.appendChild(b);
+      box.appendChild(act);
+    } else {
+      box.appendChild(E("div", "qph", it.ph));
+    }
+    grid.appendChild(box);
+  });
 
   const card = document.getElementById("consultCard");
   card.textContent = "";
@@ -1189,19 +1206,6 @@ function renderConsult(){
     }
     card.appendChild(line);
   });
-
-  const sel = document.getElementById("cfCourse");
-  sel.textContent = "";
-  (CONFIG.courses || []).forEach(function(co){
-    const o = document.createElement("option");
-    o.value = co.name || "";
-    o.textContent = (co.name || "课程") + (co.price ? "（¥" + co.price + "）" : "");
-    sel.appendChild(o);
-  });
-  const o0 = document.createElement("option");
-  o0.value = "还没决定";
-  o0.textContent = "还没决定，想先了解";
-  sel.appendChild(o0);
 }
 
 function icSvg(kind){
@@ -1502,7 +1506,7 @@ function bindEvents(){
 
   document.body.addEventListener("click", function(e){
     const btn = e.target.closest("[data-goto]");
-    if (btn && !btn.classList.contains("tab")) go(btn.dataset.goto);
+    if (btn) go(btn.dataset.goto);
   });
 
   document.getElementById("wmClose").addEventListener("click", closeWork);
@@ -1522,25 +1526,6 @@ function bindEvents(){
   });
 
   bindLightbox();
-
-  document.getElementById("consultForm").addEventListener("submit", function(e){
-    e.preventDefault();
-    const name = document.getElementById("cfName").value.trim();
-    const phone = document.getElementById("cfPhone").value.trim();
-    if (!name || !phone){
-      toast("请填写称呼和联系方式");
-      return;
-    }
-    addLead({
-      name: name,
-      phone: phone,
-      course: document.getElementById("cfCourse").value,
-      msg: document.getElementById("cfMsg").value.trim(),
-      time: new Date().toLocaleString("zh-CN")
-    });
-    this.reset();
-    toast("已收到，我们会尽快联系您");
-  });
 
   document.addEventListener("keydown", function(e){
     if (e.key !== "Escape") return;
