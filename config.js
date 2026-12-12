@@ -145,6 +145,7 @@ window.TK_CONFIG = {
   "courses": [
     {
       "id": "c1",
+      "img": "",
       "name": "体验课 1",
       "badge": "1",
       "lessons": "1 课时",
@@ -161,6 +162,7 @@ window.TK_CONFIG = {
     },
     {
       "id": "c2",
+      "img": "",
       "name": "体验课 2",
       "badge": "2",
       "lessons": "2 课时",
@@ -177,6 +179,7 @@ window.TK_CONFIG = {
     },
     {
       "id": "c3",
+      "img": "",
       "name": "系统班 · 三个月",
       "badge": "3",
       "lessons": "12 课时",
@@ -198,6 +201,12 @@ window.TK_CONFIG = {
     "address": "湖北省武汉市武昌区昙华林 12 号 3 楼",
     "hours": "周二至周日 10:00 — 19:00（周一闭馆）",
     "qr": "",
-    "qrTip": "扫码添加课程顾问，发送「唐卡」获取课程表与作品集"
+    "qrTip": "扫码添加课程顾问，发送「唐卡」获取课程表与作品集",
+    "mpTitle": "工作室公众号",
+    "mpTip": "长按识别 · 看新作与课程",
+    "mpQr": "",
+    "videoTitle": "工作室视频号",
+    "videoTip": "长按识别 · 看绘制过程",
+    "videoQr": ""
   }
 };
