@@ -349,7 +349,13 @@ const DEFAULT_CONFIG = {
     address: "湖北省武汉市武昌区昙华林 12 号 3 楼",
     hours: "周二至周日 10:00 — 19:00（周一闭馆）",
     qr: "",
-    qrTip: "扫码添加课程顾问，发送「唐卡」获取课程表与作品集"
+    qrTip: "扫码添加课程顾问，发送「唐卡」获取课程表与作品集",
+    mpTitle: "工作室公众号",
+    mpTip: "长按识别 · 看新作与课程",
+    mpQr: "",
+    videoTitle: "工作室视频号",
+    videoTip: "长按识别 · 看绘制过程",
+    videoQr: ""
   }
 };
 
@@ -857,6 +863,20 @@ function renderCourses(panel){
 function renderContact(panel){
   panel.appendChild(head("咨询与联系", "展示页“咨询与到访”页面的内容"));
   const cc = CONFIG.contact;
+
+  const g = card("公众号 / 视频号二维码", "展示页咨询页会并排显示这两张码，点开可看大图");
+  g.appendChild(fieldRow([
+    field("公众号标题", cc.mpTitle, function(v){ cc.mpTitle = v; }),
+    field("视频号标题", cc.videoTitle, function(v){ cc.videoTitle = v; })
+  ]));
+  g.appendChild(fieldRow([
+    field("公众号说明", cc.mpTip, function(v){ cc.mpTip = v; }),
+    field("视频号说明", cc.videoTip, function(v){ cc.videoTip = v; })
+  ]));
+  g.appendChild(imageField("公众号二维码", cc.mpQr, function(v){ cc.mpQr = v; }));
+  g.appendChild(imageField("视频号二维码", cc.videoQr, function(v){ cc.videoQr = v; }));
+  panel.appendChild(g);
+
   const c = card("联系信息");
   c.appendChild(fieldRow([
     field("微信号", cc.wechat, function(v){ cc.wechat = v; }),
